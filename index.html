@@ -77,6 +77,11 @@
   th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); font-weight:600; }
   td.num { color:var(--muted); width:40px; }
   .collapsed table { display:none; }
+  .project.collapsed .phead:hover { background:var(--accent-soft); }
+  .project:not(.collapsed) .phead { border-bottom:1px solid var(--line); }
+  .chev { display:inline-block; margin-left:8px; transition:transform .2s; font-size:16px; line-height:1; }
+  .project:not(.collapsed) .chev { transform:rotate(90deg); }
+  #list .project { scroll-margin-top:80px; }
   mark { background:#ffe58a; color:#000; border-radius:3px; padding:0 2px; }
   .empty { text-align:center; color:var(--muted); padding:48px; }
   .auth { max-width:380px; margin:10vh auto 48px; box-shadow:0 12px 32px -16px rgba(0,0,0,.3); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
@@ -134,7 +139,6 @@
         </div>
         <button type="submit" class="primary">Search</button>
       </form>
-      <button id="toggle" class="after-search hidden">Collapse all</button>
     </div>
     <div class="freebar" id="freebar"></div>
     <div class="stats" id="stats"></div>
@@ -223,7 +227,7 @@ const hl = (text, q) => {
   return t.replace(re, '<mark>$1</mark>');
 };
 
-let session = null, isAdmin = false, collapsed = false, lastQuery = '', lastRows = [];
+let session = null, isAdmin = false, lastQuery = '', lastRows = [];
 const isGuest = () => !session || session.user.is_anonymous;
 const userLabel = u => u?.email || (u?.phone ? '+' + u.phone : '');
 
@@ -300,8 +304,12 @@ function render() {
   document.querySelectorAll('.after-search').forEach(el => el.classList.remove('hidden'));
   const total = rows.reduce((n, p) => n + (p.owners || []).length, 0);
   if (!rows.length) { $('#list').innerHTML = '<div class="empty">No matches.</div>'; return; }
-  $('#list').innerHTML = `<div class="resultcount">${total} result${total === 1 ? '' : 's'} in ${rows.length} project${rows.length === 1 ? '' : 's'}</div>` + rows.map(p => `
-    <section class="project${collapsed ? ' collapsed' : ''}">
+  const multi = rows.length > 1;
+  const summary = multi
+    ? `${rows.length} projects found. Click a project to see its land owners.`
+    : `${total} land owner${total === 1 ? '' : 's'} found.`;
+  $('#list').innerHTML = `<div class="resultcount">${summary}</div>` + rows.map(p => `
+    <section class="project${multi ? ' collapsed' : ''}">
       <div class="phead">
         <div>
           <h2>${hl(p.name, q)}</h2>
@@ -312,7 +320,7 @@ function render() {
             <span class="chip">Completion ${esc(p.completion)}</span>
           </div>
         </div>
-        <div class="count">${(p.owners || []).length} land owner${(p.owners || []).length === 1 ? '' : 's'}</div>
+        <div class="count">${(p.owners || []).length} land owner${(p.owners || []).length === 1 ? '' : 's'}${multi ? '<span class="chev">›</span>' : ''}</div>
       </div>
       <table>
         <thead><tr><th>#</th><th>Land owner / Investor</th><th>Type</th><th>Arrangement</th><th>Address (as on RERA)</th></tr></thead>
@@ -323,14 +331,12 @@ function render() {
       </table>
     </section>`).join('');
   document.querySelectorAll('#list .showaddr').forEach(b => b.addEventListener('click', () => openAuth(false)));
-  document.querySelectorAll('#list .phead').forEach(h =>
-    h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed')));
+  if (multi) document.querySelectorAll('#list .phead').forEach(h => h.addEventListener('click', () => {
+    const card = h.parentElement, opening = card.classList.contains('collapsed');
+    document.querySelectorAll('#list .project').forEach(c => c.classList.add('collapsed'));
+    if (opening) { card.classList.remove('collapsed'); card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  }));
 }
-$('#toggle').addEventListener('click', () => {
-  collapsed = !collapsed;
-  $('#toggle').textContent = collapsed ? 'Expand all' : 'Collapse all';
-  render();
-});
 
 // ---------- auth ----------
 const PHONE = !!CFG.PHONE_LOGIN;
