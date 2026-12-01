@@ -253,8 +253,10 @@ async function updateHeader() {
   if (real) {
     const { data } = await sb.rpc('is_admin');
     isAdmin = data === true;
+    const wasOpen = !$('#authModal').classList.contains('hidden');
     $('#authModal').classList.add('hidden');
     $('#freebar').textContent = '';
+    if (wasOpen && lastQuery) runSearch(lastQuery);   // refresh results so addresses appear
   }
   $('#adminBtn').classList.toggle('hidden', !isAdmin);
 }
@@ -322,10 +324,11 @@ function render() {
         <thead><tr><th>#</th><th>Land owner / Investor</th><th>Type</th><th>Arrangement</th><th>Address (as on RERA)</th></tr></thead>
         <tbody>${(p.owners || []).map((o, i) => `
           <tr><td class="num">${i + 1}</td><td>${hl(o.name, q)}</td><td>${esc(o.type)}</td>
-              <td>${hl(o.arrangement, q)}</td><td>${hl(o.address, q)}</td></tr>`).join('')}
+              <td>${hl(o.arrangement, q)}</td><td>${o.address === null ? '<button class="linkbtn showaddr">Log in to see</button>' : hl(o.address, q)}</td></tr>`).join('')}
         </tbody>
       </table>
     </section>`).join('');
+  document.querySelectorAll('#list .showaddr').forEach(b => b.addEventListener('click', () => openAuth(false)));
   document.querySelectorAll('#list .phead').forEach(h =>
     h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed')));
 }
