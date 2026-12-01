@@ -15,27 +15,51 @@
             --line:#2c313a; --accent:#4cc3a2; --accent-soft:#1e3330; --chip:#262b34; --err:#f97066; }
   }
   * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background:var(--bg); color:var(--ink); }
-  header { padding:28px 24px 8px; max-width:1100px; margin:auto; display:flex; justify-content:space-between; align-items:flex-start; gap:16px; }
-  h1 { margin:0; font-size:24px; letter-spacing:-.01em; }
+  body { margin:0; font:15px/1.5 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--ink); min-height:100vh; display:flex; flex-direction:column;
+         -webkit-font-smoothing:antialiased; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+         background:
+           radial-gradient(900px 420px at 50% -120px, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+           radial-gradient(600px 300px at 90% 10%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 70%); }
+  header { padding:18px 24px; width:100%; max-width:1100px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  .brand { display:flex; align-items:center; gap:10px; }
+  .logo { width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:#fff;
+          background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #1d4ed8)); box-shadow:0 6px 18px -6px var(--accent); }
+  h1 { margin:0; font-size:18px; letter-spacing:-.01em; font-weight:700; }
   h1 span { color:var(--accent); }
-  .sub { color:var(--muted); margin-top:4px; }
-  .who { color:var(--muted); font-size:13px; text-align:right; }
-  .who button { margin-top:4px; }
+  .who { color:var(--muted); font-size:13px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .who button { padding:6px 12px; border-radius:999px; font-size:13px; background:transparent; }
+  .hero { text-align:center; max-width:720px; margin:11vh auto 28px; }
+  .eyebrow { display:inline-block; font-size:12.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase;
+             color:var(--accent); background:var(--accent-soft); padding:5px 12px; border-radius:999px; margin-bottom:18px; }
+  .headline { margin:0; font-size:clamp(30px, 5vw, 46px); line-height:1.1; letter-spacing:-.025em; font-weight:800; }
+  .headline em { font-style:normal; color:var(--accent); }
+  .lede { color:var(--muted); font-size:17px; margin:14px auto 0; max-width:560px; }
+  .searchwrap { position:relative; flex:1; min-width:240px; }
+  .searchwrap svg { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+  .searchwrap input { width:100%; padding-left:42px; }
+  .suggest { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:18px auto 0; color:var(--muted); font-size:13.5px; align-items:center; }
+  .suggest button { border-radius:999px; padding:5px 14px; font-size:13px; background:var(--card); }
+  .suggest button:hover { color:var(--accent); }
+  body.searching .hero, body.searching #stats, body.searching #suggest { display:none; }
   main { max-width:1100px; margin:auto; padding:8px 24px 48px; }
   .stats { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 16px; min-width:140px; }
-  .stat b { display:block; font-size:22px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 20px; min-width:150px; }
+  .stat b { display:block; font-size:24px; letter-spacing:-.02em; }
   .stat small { color:var(--muted); }
   .controls { display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 20px; position:sticky; top:0;
               background:var(--bg); padding:10px 0; z-index:2; }
   input, select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line);
               border-radius:8px; padding:9px 12px; }
   .controls input { flex:1; min-width:240px; }
-  .controls.home { position:static; max-width:640px; margin:0 auto; }
-  .stats.home { max-width:640px; margin:12vh auto 20px; justify-content:center; }
-  .controls.home input { font-size:17px; padding:14px 18px; border-radius:12px; }
+  body:not(.searching) #controls { position:static; max-width:640px; margin:0 auto; background:transparent; }
+  body:not(.searching) #controls input { font-size:17px; padding:17px 20px 17px 48px; border-radius:16px;
+         box-shadow:0 1px 2px rgba(0,0,0,.06), 0 12px 32px -12px rgba(0,0,0,.25); }
+  body:not(.searching) .searchwrap svg { left:18px; }
+  input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent) !important; }
+  #stats { justify-content:center; margin:22px auto 0; }
+  #stats .stat { text-align:center; background:color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter:blur(6px); }
   .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
   button { cursor:pointer; }
   button:hover { border-color:var(--accent); }
@@ -55,7 +79,7 @@
   .collapsed table { display:none; }
   mark { background:#ffe58a; color:#000; border-radius:3px; padding:0 2px; }
   .empty { text-align:center; color:var(--muted); padding:48px; }
-  .auth { max-width:380px; margin:48px auto; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
+  .auth { max-width:380px; margin:10vh auto 48px; box-shadow:0 12px 32px -16px rgba(0,0,0,.3); background:var(--card); border:1px solid var(--line); border-radius:12px; padding:24px; }
   .auth h2 { margin:0 0 4px; font-size:19px; }
   .auth p { color:var(--muted); margin:0 0 16px; font-size:14px; }
   .auth input { width:100%; margin-bottom:10px; }
@@ -67,14 +91,17 @@
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
   @media (max-width: 800px) { .grid2 { grid-template-columns:1fr; } }
   .phead.static { cursor:default; }
-  footer { color:var(--muted); font-size:12.5px; max-width:1100px; margin:auto; padding:0 24px 32px; }
+  main { flex:1; width:100%; }
+  footer { color:var(--muted); font-size:12px; max-width:1100px; width:100%; margin:0 auto; padding:24px; text-align:center; opacity:.8; }
 </style>
 </head>
 <body>
 <header>
-  <div>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V8l7-5 7 5v13"/><path d="M10 21v-6h4v6"/></svg>
+    </div>
     <h1><span>Land Owner</span> Search</h1>
-    <div class="sub">Land owners of under-construction residential projects in Hyderabad, from Telangana RERA filings</div>
   </div>
   <div class="who hidden" id="who"><div id="whoEmail"></div>
     <button id="adminBtn" class="hidden">Analytics</button> <button id="logout">Log out</button></div>
@@ -96,10 +123,22 @@
   </section>
 
   <section class="hidden" id="app">
-    <div class="stats home" id="stats"></div>
-    <div class="controls home" id="controls">
-      <input id="q" type="search" placeholder="Search land owner, project or builder…" autofocus>
+    <div class="hero">
+      <div class="eyebrow">Hyderabad · Telangana RERA</div>
+      <h2 class="headline">Who owns the land behind <em>Hyderabad's new towers?</em></h2>
+      <p class="lede">Land owner details for under-construction residential projects, taken from Telangana RERA filings.</p>
+    </div>
+    <div class="controls" id="controls">
+      <div class="searchwrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search land owner, project or builder…" autofocus>
+      </div>
       <button id="toggle" class="after-search hidden">Collapse all</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="suggest" id="suggest">Try
+      <button data-q="Kokapet">Kokapet</button><button data-q="Aparna">Aparna</button>
+      <button data-q="Puppalguda">Puppalguda</button><button data-q="RevenueShare">Revenue share</button>
     </div>
     <div id="list"></div>
   </section>
@@ -209,8 +248,8 @@ function scheduleLog() {
 
 // ---------- admin analytics ----------
 let LOGS = [];
-$('#adminBtn').addEventListener('click', () => { $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
-$('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); });
+$('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
+$('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); render(); });
 $('#refresh').addEventListener('click', loadAnalytics);
 $('#range').addEventListener('change', loadAnalytics);
 
@@ -276,8 +315,7 @@ function filtered() {
 function render() {
   const q = $('#q').value.trim();
   const searching = q.length >= 2;
-  $('#controls').classList.toggle('home', !searching);
-  $('#stats').classList.toggle('home', !searching);
+  document.body.classList.toggle('searching', searching);
   document.querySelectorAll('.after-search').forEach(el => el.classList.toggle('hidden', !searching));
   if (!searching) { $('#list').innerHTML = ''; return; }
   const rows = filtered();
@@ -310,6 +348,9 @@ function render() {
 }
 
 $('#q').addEventListener('input', () => { render(); scheduleLog(); });
+document.querySelectorAll('#suggest button').forEach(b => b.addEventListener('click', () => {
+  $('#q').value = b.dataset.q; render(); scheduleLog(); $('#q').focus();
+}));
 $('#toggle').addEventListener('click', () => {
   collapsed = !collapsed;
   $('#toggle').textContent = collapsed ? 'Expand all' : 'Collapse all';
