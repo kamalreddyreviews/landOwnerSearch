@@ -33,6 +33,9 @@
   input, select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line);
               border-radius:8px; padding:9px 12px; }
   .controls input { flex:1; min-width:240px; }
+  .controls.home { position:static; max-width:640px; margin:18vh auto 0; }
+  .controls.home input { font-size:17px; padding:14px 18px; border-radius:12px; }
+  .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
   button { cursor:pointer; }
   button:hover { border-color:var(--accent); }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
@@ -92,14 +95,12 @@
   </section>
 
   <section class="hidden" id="app">
-    <div class="stats" id="stats"></div>
-    <div class="controls">
-      <input id="q" type="search" placeholder="Search land owner, project, builder or address…">
-      <select id="proj"><option value="">All projects</option></select>
-      <button id="toggle">Collapse all</button>
-      <button id="export">Export CSV</button>
+    <div class="stats hidden" id="stats"></div>
+    <div class="controls home" id="controls">
+      <input id="q" type="search" placeholder="Search land owner, project, builder or address…" autofocus>
+      <button id="toggle" class="after-search hidden">Collapse all</button>
     </div>
-    <div id="list"><div class="empty">Loading…</div></div>
+    <div id="list"></div>
   </section>
 
   <section class="hidden" id="admin">
@@ -196,7 +197,7 @@ let logTimer = null, lastLogged = '';
 function scheduleLog() {
   clearTimeout(logTimer);
   logTimer = setTimeout(async () => {
-    const query = $('#q').value.trim(), project_filter = $('#proj').value;
+    const query = $('#q').value.trim(), project_filter = '';
     if (query.length < 2 && !project_filter) return;
     const key = query.toLowerCase() + '|' + project_filter;
     if (key === lastLogged) return;
@@ -260,14 +261,12 @@ async function load() {
   const builders = new Set(DATA.map(p => p.builder)).size;
   $('#stats').innerHTML = [[DATA.length, 'Projects'], [totalOwners, 'Land owners'], [builders, 'Builders']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
-  $('#proj').innerHTML = '<option value="">All projects</option>' + DATA.map(p => `<option>${esc(p.name)}</option>`).join('');
   render();
 }
 
 function filtered() {
   const q = $('#q').value.trim().toLowerCase();
-  const only = $('#proj').value;
-  return DATA.filter(p => !only || p.name === only).map(p => {
+  return DATA.map(p => {
     const projHit = !q || [p.name, p.builder, p.location].some(v => (v || '').toLowerCase().includes(q));
     const owners = projHit ? p.owners
       : p.owners.filter(o => [o.name, o.address, o.arrangement].some(v => (v || '').toLowerCase().includes(q)));
@@ -277,9 +276,14 @@ function filtered() {
 
 function render() {
   const q = $('#q').value.trim();
+  const searching = q.length >= 2;
+  $('#controls').classList.toggle('home', !searching);
+  document.querySelectorAll('.after-search').forEach(el => el.classList.toggle('hidden', !searching));
+  if (!searching) { $('#list').innerHTML = ''; return; }
   const rows = filtered();
+  const total = rows.reduce((n, p) => n + p.owners.length, 0);
   if (!rows.length) { $('#list').innerHTML = '<div class="empty">No matches.</div>'; return; }
-  $('#list').innerHTML = rows.map(p => `
+  $('#list').innerHTML = `<div class="resultcount">${total} result${total === 1 ? '' : 's'} in ${rows.length} project${rows.length === 1 ? '' : 's'}</div>` + rows.map(p => `
     <section class="project${collapsed ? ' collapsed' : ''}">
       <div class="phead">
         <div>
@@ -306,21 +310,10 @@ function render() {
 }
 
 $('#q').addEventListener('input', () => { render(); scheduleLog(); });
-$('#proj').addEventListener('change', () => { render(); scheduleLog(); });
 $('#toggle').addEventListener('click', () => {
   collapsed = !collapsed;
   $('#toggle').textContent = collapsed ? 'Expand all' : 'Collapse all';
   render();
-});
-$('#export').addEventListener('click', () => {
-  const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['Project','Builder','Location','RERA Approved','Proposed Completion','Land Owner','Type','Arrangement','Address'].map(cell).join(',')];
-  filtered().forEach(p => p.owners.forEach(o =>
-    lines.push([p.name, p.builder, p.location, p.approved, p.completion, o.name, o.type, o.arrangement, o.address].map(cell).join(','))));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-  a.download = 'lo_search_export.csv';
-  a.click();
 });
 </script>
 </body>
