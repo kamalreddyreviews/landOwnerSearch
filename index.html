@@ -93,6 +93,17 @@
   .phead.static { cursor:default; }
   main { flex:1; width:100%; }
   footer { color:var(--muted); font-size:12px; max-width:1100px; width:100%; margin:0 auto; padding:24px; text-align:center; opacity:.8; }
+  .searchbar { display:flex; gap:10px; flex:1; }
+  .searchbar button.primary { padding:0 22px; border-radius:12px; font-weight:600; white-space:nowrap; }
+  body:not(.searching) .searchbar button.primary { border-radius:16px; padding:0 26px; font-size:16px; }
+  .points { display:flex; gap:10px 22px; justify-content:center; flex-wrap:wrap; margin:22px auto 0; color:var(--muted); font-size:13.5px; }
+  .points span::before { content:"✓"; color:var(--accent); font-weight:700; margin-right:6px; }
+  .freebar { text-align:center; color:var(--muted); font-size:13px; margin-top:10px; min-height:1.2em; }
+  .modal { position:fixed; inset:0; background:rgba(10,12,16,.55); backdrop-filter:blur(3px); display:grid; place-items:center; z-index:10; padding:16px; }
+  .modal .auth { margin:0; width:100%; position:relative; }
+  .modal .close { position:absolute; right:10px; top:8px; border:0; background:transparent; font-size:20px; color:var(--muted); }
+  .linkbtn { border:0; background:transparent; color:var(--accent); padding:0; font-size:13.5px; margin-top:10px; }
+  .divider { text-align:center; color:var(--muted); font-size:12px; margin:14px 0 10px; }
 </style>
 </head>
 <body>
@@ -103,42 +114,39 @@
     </div>
     <h1><span>Land Owner</span> Search</h1>
   </div>
-  <div class="who hidden" id="who"><div id="whoEmail"></div>
-    <button id="adminBtn" class="hidden">Analytics</button> <button id="logout">Log out</button></div>
+  <div class="who">
+    <span id="whoName"></span>
+    <button id="adminBtn" class="hidden">Analytics</button>
+    <button id="loginBtn" class="hidden">Log in</button>
+    <button id="logout" class="hidden">Log out</button>
+  </div>
 </header>
 
 <main>
-  <section class="auth hidden" id="authBox">
-    <h2>Sign in to search</h2>
-    <p>Create a free account with your email, or log in if you already have one.</p>
-    <form id="authForm">
-      <input id="email" type="email" placeholder="Email" autocomplete="email" required>
-      <input id="password" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required>
-      <div class="row">
-        <button type="submit" class="primary" data-mode="login">Log in</button>
-        <button type="submit" data-mode="signup">Sign up</button>
-      </div>
-    </form>
-    <div class="msg" id="authMsg"></div>
-  </section>
-
-  <section class="hidden" id="app">
+  <section id="app">
     <div class="hero">
-      <div class="eyebrow">Hyderabad · Telangana RERA</div>
-      <h2 class="headline">Who owns the land behind <em>Hyderabad's new towers?</em></h2>
-      <p class="lede">Land owner details for under-construction residential projects, taken from Telangana RERA filings.</p>
+      <div class="eyebrow">Buying a flat in Hyderabad?</div>
+      <h2 class="headline">Verify the land owners <em>before you buy.</em></h2>
+      <p class="lede">See who actually owns the land under an under-construction project, straight from its Telangana RERA filing, before you pay a booking amount.</p>
     </div>
     <div class="controls" id="controls">
-      <div class="searchwrap">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search land owner, project or builder…" autofocus>
-      </div>
+      <form class="searchbar" id="searchForm">
+        <div class="searchwrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="Search land owner, project or builder…" autofocus>
+        </div>
+        <button type="submit" class="primary">Search</button>
+      </form>
       <button id="toggle" class="after-search hidden">Collapse all</button>
     </div>
+    <div class="freebar" id="freebar"></div>
     <div class="stats" id="stats"></div>
     <div class="suggest" id="suggest">Try
       <button data-q="Kokapet">Kokapet</button><button data-q="Aparna">Aparna</button>
-      <button data-q="Puppalguda">Puppalguda</button><button data-q="RevenueShare">Revenue share</button>
+      <button data-q="Puppalguda">Puppalguda</button><button data-q="Western">Western</button>
+    </div>
+    <div class="points" id="points">
+      <span>Straight from RERA filings</span><span>Builder, partners and land owners</span><span>3 free searches</span>
     </div>
     <div id="list"></div>
   </section>
@@ -161,12 +169,47 @@
       <div class="project"><div class="phead static"><h2>Top searches</h2></div>
         <table><thead><tr><th>Search</th><th>Times</th><th>Users</th><th>Last results</th></tr></thead><tbody id="aTop"></tbody></table></div>
       <div class="project"><div class="phead static"><h2>Users</h2></div>
-        <table><thead><tr><th>Email</th><th>Searches</th><th>Last search</th></tr></thead><tbody id="aUsers"></tbody></table></div>
+        <table><thead><tr><th>User</th><th>Searches</th><th>Last search</th></tr></thead><tbody id="aUsers"></tbody></table></div>
     </div>
     <div class="project"><div class="phead static"><h2>All searches (latest first)</h2></div>
-      <table><thead><tr><th>When</th><th>Email</th><th>Search</th><th>Project filter</th><th>Results</th></tr></thead><tbody id="aLog"></tbody></table></div>
+      <table><thead><tr><th>When</th><th>User</th><th>Search</th><th>Results</th></tr></thead><tbody id="aLog"></tbody></table></div>
   </section>
 </main>
+
+<div class="modal hidden" id="authModal">
+  <section class="auth">
+    <button class="close" id="authClose" aria-label="Close">×</button>
+    <h2 id="authTitle">Log in to keep searching</h2>
+    <p id="authLede">You've used your 3 free searches. Log in or create a free account to continue.</p>
+
+    <div id="phoneBox" class="hidden">
+      <form id="phoneForm">
+        <input id="phone" type="tel" placeholder="Mobile number (10 digits)" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{10}" required>
+        <button type="submit" class="primary" style="width:100%">Send OTP</button>
+      </form>
+      <form id="otpForm" class="hidden">
+        <input id="otp" type="text" placeholder="6-digit OTP" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+        <button type="submit" class="primary" style="width:100%">Verify &amp; log in</button>
+      </form>
+      <div class="divider">or</div>
+      <button class="linkbtn" id="useEmail">Use email instead</button>
+    </div>
+
+    <div id="emailBox">
+      <form id="authForm">
+        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
+        <input id="password" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required>
+        <div class="row">
+          <button type="submit" class="primary" data-mode="login">Log in</button>
+          <button type="submit" data-mode="signup">Sign up</button>
+        </div>
+      </form>
+      <button class="linkbtn hidden" id="usePhone">Use mobile number instead</button>
+    </div>
+    <div class="msg" id="authMsg"></div>
+  </section>
+</div>
+
 <footer>
   Source: Telangana RERA (rerait.telangana.gov.in), section "Promoter (Land Owner / Investor) Details" on each project's registration.
 </footer>
@@ -175,7 +218,8 @@
 <script type="module">
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-const sb = createClient(window.LO_CONFIG.SUPABASE_URL, window.LO_CONFIG.SUPABASE_KEY);
+const CFG = window.LO_CONFIG;
+const sb = createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY);
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hl = (text, q) => {
@@ -185,141 +229,80 @@ const hl = (text, q) => {
   return t.replace(re, '<mark>$1</mark>');
 };
 
-let DATA = [];
-let collapsed = false;
-let loaded = false;
+let session = null, isAdmin = false, collapsed = false, lastQuery = '', lastRows = [];
+const isGuest = () => !session || session.user.is_anonymous;
+const userLabel = u => u?.email || (u?.phone ? '+' + u.phone : '');
 
-// ---------- auth ----------
-let mode = 'login';
-document.querySelectorAll('#authForm button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; }));
-$('#authForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const email = $('#email').value.trim(), password = $('#password').value;
-  const msg = $('#authMsg'); msg.className = 'msg'; msg.textContent = mode === 'signup' ? 'Creating account…' : 'Logging in…';
-  const redirect = location.origin + location.pathname;
-  const { data, error } = mode === 'signup'
-    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
-    : await sb.auth.signInWithPassword({ email, password });
-  if (error) { msg.className = 'msg err'; msg.textContent = error.message; return; }
-  if (mode === 'signup' && !data.session) {
-    msg.textContent = 'Check your email for a confirmation link, then come back and log in.';
-  }
-});
-$('#logout').addEventListener('click', () => sb.auth.signOut());
-
-sb.auth.onAuthStateChange((_event, session) => show(session));
-sb.auth.getSession().then(({ data }) => show(data.session));
-
-let isAdmin = false;
-async function show(session) {
-  const signedIn = !!session;
-  $('#authBox').classList.toggle('hidden', signedIn);
-  $('#app').classList.toggle('hidden', !signedIn);
-  $('#admin').classList.add('hidden');
-  $('#who').classList.toggle('hidden', !signedIn);
-  if (signedIn) {
-    $('#whoEmail').textContent = session.user.email;
-    if (!loaded) {
-      loaded = true; load();
-      const { data } = await sb.rpc('is_admin');
-      isAdmin = data === true;
-      $('#adminBtn').classList.toggle('hidden', !isAdmin);
-    }
-  } else {
-    loaded = false; DATA = []; isAdmin = false;
-    $('#adminBtn').classList.add('hidden');
-  }
-}
-
-// ---------- search log ----------
-let logTimer = null, lastLogged = '';
-function scheduleLog() {
-  clearTimeout(logTimer);
-  logTimer = setTimeout(async () => {
-    const query = $('#q').value.trim(), project_filter = '';
-    if (query.length < 2 && !project_filter) return;
-    const key = query.toLowerCase() + '|' + project_filter;
-    if (key === lastLogged) return;
-    lastLogged = key;
-    const results_count = filtered().reduce((n, p) => n + p.owners.length, 0);
-    await sb.from('search_logs').insert({ query, project_filter, results_count });
-  }, 1500);
-}
-
-// ---------- admin analytics ----------
-let LOGS = [];
-$('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
-$('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); render(); });
-$('#refresh').addEventListener('click', loadAnalytics);
-$('#range').addEventListener('change', loadAnalytics);
-
-async function loadAnalytics() {
-  const since = new Date(Date.now() - (+$('#range').value) * 864e5).toISOString();
-  $('#aLog').innerHTML = '<tr><td colspan="5">Loading…</td></tr>';
-  const { data, error } = await sb.from('search_logs')
-    .select('created_at, email, query, project_filter, results_count')
-    .gte('created_at', since).order('created_at', { ascending: false }).limit(5000);
-  if (error) { $('#aLog').innerHTML = `<tr><td colspan="5">Could not load: ${esc(error.message)}</td></tr>`; return; }
-  LOGS = data;
-  const fmt = d => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-  const users = new Map(), top = new Map();
-  for (const l of LOGS) {
-    const u = users.get(l.email) || { n: 0, last: l.created_at }; u.n++; users.set(l.email, u);
-    const label = (l.query || '') + (l.project_filter ? `  [${l.project_filter}]` : '');
-    const k = label.toLowerCase();
-    const t = top.get(k) || { label, n: 0, users: new Set(), results: l.results_count }; t.n++; t.users.add(l.email); top.set(k, t);
-  }
-  const noResults = LOGS.filter(l => l.results_count === 0).length;
-  $('#aStats').innerHTML = [[LOGS.length, 'Searches'], [users.size, 'Users searching'], [top.size, 'Unique searches'], [noResults, 'Searches with no results']]
+// ---------- homepage totals (public) ----------
+sb.rpc('site_stats').then(({ data }) => {
+  if (!data) return;
+  $('#stats').innerHTML = [[data.projects, 'Projects'], [data.owners, 'Land owners']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
-  $('#aTop').innerHTML = [...top.values()].sort((a, b) => b.n - a.n).slice(0, 25)
-    .map(t => `<tr><td>${esc(t.label)}</td><td>${t.n}</td><td>${t.users.size}</td><td>${t.results}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
-  $('#aUsers').innerHTML = [...users.entries()].sort((a, b) => b[1].n - a[1].n)
-    .map(([e, u]) => `<tr><td>${esc(e)}</td><td>${u.n}</td><td>${fmt(u.last)}</td></tr>`).join('') || '<tr><td colspan="3">No users yet.</td></tr>';
-  $('#aLog').innerHTML = LOGS.slice(0, 500)
-    .map(l => `<tr><td>${fmt(l.created_at)}</td><td>${esc(l.email)}</td><td>${esc(l.query)}</td><td>${esc(l.project_filter)}</td><td>${l.results_count}</td></tr>`).join('') || '<tr><td colspan="5">No searches yet.</td></tr>';
-}
-$('#exportLog').addEventListener('click', () => {
-  const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['When','Email','Search','Project filter','Results'].map(cell).join(',')]
-    .concat(LOGS.map(l => [l.created_at, l.email, l.query, l.project_filter, l.results_count].map(cell).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
-  a.download = 'lo_search_log.csv';
-  a.click();
 });
 
-// ---------- data ----------
-async function load() {
-  const { data, error } = await sb.from('projects')
-    .select('name, builder, location, approved, completion, land_owners(name, type, arrangement, address, id)')
-    .order('name');
-  if (error) { $('#list').innerHTML = `<div class="empty">Could not load data: ${esc(error.message)}</div>`; return; }
-  DATA = data.map(p => ({ ...p, owners: (p.land_owners || []).sort((a, b) => a.id - b.id) }));
-  const totalOwners = DATA.reduce((n, p) => n + p.owners.filter(o => !o.name.startsWith('None declared')).length, 0);
-  $('#stats').innerHTML = [[DATA.length, 'Projects'], [totalOwners, 'Land owners']]
-    .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
+// ---------- session ----------
+sb.auth.onAuthStateChange((_e, s) => { session = s; updateHeader(); });
+sb.auth.getSession().then(({ data }) => { session = data.session; updateHeader(); });
+
+async function updateHeader() {
+  const real = session && !session.user.is_anonymous;
+  $('#whoName').textContent = real ? userLabel(session.user) : '';
+  $('#loginBtn').classList.toggle('hidden', real);
+  $('#logout').classList.toggle('hidden', !real);
+  isAdmin = false;
+  if (real) {
+    const { data } = await sb.rpc('is_admin');
+    isAdmin = data === true;
+    $('#authModal').classList.add('hidden');
+    $('#freebar').textContent = '';
+  }
+  $('#adminBtn').classList.toggle('hidden', !isAdmin);
+}
+
+async function ensureSession() {
+  if (session) return true;
+  const { data, error } = await sb.auth.signInAnonymously();
+  if (error) return false;            // guest access unavailable: ask to log in
+  session = data.session;
+  return true;
+}
+
+// ---------- search ----------
+$('#searchForm').addEventListener('submit', e => { e.preventDefault(); runSearch($('#q').value); });
+document.querySelectorAll('#suggest button').forEach(b => b.addEventListener('click', () => {
+  $('#q').value = b.dataset.q; runSearch(b.dataset.q);
+}));
+$('#q').addEventListener('input', () => { if (!$('#q').value.trim()) goHome(); });
+
+function goHome() {
+  document.body.classList.remove('searching');
+  document.querySelectorAll('.after-search').forEach(el => el.classList.add('hidden'));
+  $('#list').innerHTML = '';
+}
+
+async function runSearch(raw) {
+  const q = raw.trim();
+  if (q.length < 2) { $('#freebar').textContent = 'Type at least 2 characters.'; return; }
+  $('#freebar').textContent = 'Searching…';
+  if (!(await ensureSession())) { $('#freebar').textContent = ''; openAuth(false); return; }
+  const { data, error } = await sb.rpc('search_land_owners', { q });
+  if (error) {
+    $('#freebar').textContent = '';
+    if (/login_required/.test(error.message)) { openAuth(true); return; }
+    $('#freebar').textContent = 'Search failed: ' + error.message; return;
+  }
+  lastQuery = q; lastRows = data.projects || [];
+  $('#freebar').textContent = data.free_left === null || data.free_left === undefined ? ''
+    : data.free_left > 0 ? `${data.free_left} free search${data.free_left === 1 ? '' : 'es'} left. Log in for unlimited searches.`
+    : 'That was your last free search. Log in for unlimited searches.';
   render();
 }
 
-function filtered() {
-  const q = $('#q').value.trim().toLowerCase();
-  return DATA.map(p => {
-    const projHit = !q || [p.name, p.builder, p.location].some(v => (v || '').toLowerCase().includes(q));
-    const owners = projHit ? p.owners
-      : p.owners.filter(o => [o.name, o.address, o.arrangement].some(v => (v || '').toLowerCase().includes(q)));
-    return { ...p, owners };
-  }).filter(p => p.owners.length);
-}
-
 function render() {
-  const q = $('#q').value.trim();
-  const searching = q.length >= 2;
-  document.body.classList.toggle('searching', searching);
-  document.querySelectorAll('.after-search').forEach(el => el.classList.toggle('hidden', !searching));
-  if (!searching) { $('#list').innerHTML = ''; return; }
-  const rows = filtered();
-  const total = rows.reduce((n, p) => n + p.owners.length, 0);
+  const q = lastQuery, rows = lastRows;
+  document.body.classList.add('searching');
+  document.querySelectorAll('.after-search').forEach(el => el.classList.remove('hidden'));
+  const total = rows.reduce((n, p) => n + (p.owners || []).length, 0);
   if (!rows.length) { $('#list').innerHTML = '<div class="empty">No matches.</div>'; return; }
   $('#list').innerHTML = `<div class="resultcount">${total} result${total === 1 ? '' : 's'} in ${rows.length} project${rows.length === 1 ? '' : 's'}</div>` + rows.map(p => `
     <section class="project${collapsed ? ' collapsed' : ''}">
@@ -333,11 +316,11 @@ function render() {
             <span class="chip">Completion ${esc(p.completion)}</span>
           </div>
         </div>
-        <div class="count">${p.owners.length} land owner${p.owners.length === 1 ? '' : 's'}</div>
+        <div class="count">${(p.owners || []).length} land owner${(p.owners || []).length === 1 ? '' : 's'}</div>
       </div>
       <table>
         <thead><tr><th>#</th><th>Land owner / Investor</th><th>Type</th><th>Arrangement</th><th>Address (as on RERA)</th></tr></thead>
-        <tbody>${p.owners.map((o, i) => `
+        <tbody>${(p.owners || []).map((o, i) => `
           <tr><td class="num">${i + 1}</td><td>${hl(o.name, q)}</td><td>${esc(o.type)}</td>
               <td>${hl(o.arrangement, q)}</td><td>${hl(o.address, q)}</td></tr>`).join('')}
         </tbody>
@@ -346,15 +329,109 @@ function render() {
   document.querySelectorAll('#list .phead').forEach(h =>
     h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed')));
 }
-
-$('#q').addEventListener('input', () => { render(); scheduleLog(); });
-document.querySelectorAll('#suggest button').forEach(b => b.addEventListener('click', () => {
-  $('#q').value = b.dataset.q; render(); scheduleLog(); $('#q').focus();
-}));
 $('#toggle').addEventListener('click', () => {
   collapsed = !collapsed;
   $('#toggle').textContent = collapsed ? 'Expand all' : 'Collapse all';
   render();
+});
+
+// ---------- auth ----------
+const PHONE = !!CFG.PHONE_LOGIN;
+function openAuth(limitHit) {
+  $('#authTitle').textContent = limitHit ? 'Log in to keep searching' : 'Log in';
+  $('#authLede').textContent = limitHit
+    ? "You've used your 3 free searches. Log in or create a free account to continue."
+    : 'Log in or create a free account to search land owners.';
+  $('#phoneBox').classList.toggle('hidden', !PHONE);
+  $('#emailBox').classList.toggle('hidden', PHONE);
+  $('#usePhone').classList.toggle('hidden', !PHONE);
+  $('#authMsg').textContent = '';
+  $('#authModal').classList.remove('hidden');
+}
+$('#loginBtn').addEventListener('click', () => openAuth(false));
+$('#authClose').addEventListener('click', () => $('#authModal').classList.add('hidden'));
+$('#useEmail').addEventListener('click', () => { $('#phoneBox').classList.add('hidden'); $('#emailBox').classList.remove('hidden'); });
+$('#usePhone').addEventListener('click', () => { $('#emailBox').classList.add('hidden'); $('#phoneBox').classList.remove('hidden'); });
+const say = (text, err) => { const m = $('#authMsg'); m.className = 'msg' + (err ? ' err' : ''); m.textContent = text; };
+
+// mobile OTP
+let phoneE164 = '';
+$('#phoneForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  phoneE164 = '+91' + $('#phone').value.replace(/\D/g, '').slice(-10);
+  say('Sending OTP…');
+  const { error } = await sb.auth.signInWithOtp({ phone: phoneE164 });
+  if (error) return say(error.message, true);
+  $('#phoneForm').classList.add('hidden'); $('#otpForm').classList.remove('hidden');
+  say('OTP sent to ' + phoneE164 + '.');
+});
+$('#otpForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  say('Verifying…');
+  const { error } = await sb.auth.verifyOtp({ phone: phoneE164, token: $('#otp').value.trim(), type: 'sms' });
+  if (error) return say(error.message, true);
+  $('#otpForm').classList.add('hidden'); $('#phoneForm').classList.remove('hidden');
+});
+
+// email + password
+let mode = 'login';
+document.querySelectorAll('#authForm button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; }));
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('#email').value.trim(), password = $('#password').value;
+  say(mode === 'signup' ? 'Creating account…' : 'Logging in…');
+  const redirect = location.origin + location.pathname;
+  const { data, error } = mode === 'signup'
+    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
+    : await sb.auth.signInWithPassword({ email, password });
+  if (error) return say(error.message, true);
+  if (mode === 'signup' && !data.session) say('Check your email for a confirmation link, then come back and log in.');
+});
+$('#logout').addEventListener('click', async () => { await sb.auth.signOut(); goHome(); $('#freebar').textContent = ''; });
+
+// ---------- admin analytics ----------
+let LOGS = [];
+$('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
+$('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); if (!lastRows.length) goHome(); });
+$('#refresh').addEventListener('click', loadAnalytics);
+$('#range').addEventListener('change', loadAnalytics);
+const who = l => l.email || (l.project_filter === 'guest' ? 'Guest' : 'Unknown');
+
+async function loadAnalytics() {
+  const since = new Date(Date.now() - (+$('#range').value) * 864e5).toISOString();
+  $('#aLog').innerHTML = '<tr><td colspan="4">Loading…</td></tr>';
+  const { data, error } = await sb.from('search_logs')
+    .select('created_at, user_id, email, query, project_filter, results_count')
+    .gte('created_at', since).order('created_at', { ascending: false }).limit(5000);
+  if (error) { $('#aLog').innerHTML = `<tr><td colspan="4">Could not load: ${esc(error.message)}</td></tr>`; return; }
+  LOGS = data;
+  const fmt = d => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const users = new Map(), top = new Map();
+  for (const l of LOGS) {
+    const label = l.email || (l.project_filter === 'guest' ? 'Guest ' + l.user_id.slice(0, 6) : 'Unknown');
+    const u = users.get(l.user_id) || { label, n: 0, last: l.created_at }; u.n++; users.set(l.user_id, u);
+    const k = (l.query || '').toLowerCase();
+    const t = top.get(k) || { label: l.query, n: 0, users: new Set(), results: l.results_count }; t.n++; t.users.add(l.user_id); top.set(k, t);
+  }
+  const guests = [...users.values()].filter(u => u.label.startsWith('Guest')).length;
+  const noResults = LOGS.filter(l => l.results_count === 0).length;
+  $('#aStats').innerHTML = [[LOGS.length, 'Searches'], [users.size - guests, 'Logged-in users'], [guests, 'Guests'], [top.size, 'Unique searches'], [noResults, 'No results']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
+  $('#aTop').innerHTML = [...top.values()].sort((a, b) => b.n - a.n).slice(0, 25)
+    .map(t => `<tr><td>${esc(t.label)}</td><td>${t.n}</td><td>${t.users.size}</td><td>${t.results}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
+  $('#aUsers').innerHTML = [...users.values()].sort((a, b) => b.n - a.n)
+    .map(u => `<tr><td>${esc(u.label)}</td><td>${u.n}</td><td>${fmt(u.last)}</td></tr>`).join('') || '<tr><td colspan="3">No users yet.</td></tr>';
+  $('#aLog').innerHTML = LOGS.slice(0, 500)
+    .map(l => `<tr><td>${fmt(l.created_at)}</td><td>${esc(who(l))}</td><td>${esc(l.query)}</td><td>${l.results_count}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
+}
+$('#exportLog').addEventListener('click', () => {
+  const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['When','User','Search','Results'].map(cell).join(',')]
+    .concat(LOGS.map(l => [l.created_at, who(l), l.query, l.results_count].map(cell).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'lo_search_log.csv';
+  a.click();
 });
 </script>
 </body>
