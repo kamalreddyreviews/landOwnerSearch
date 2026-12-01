@@ -60,6 +60,9 @@
   .msg { font-size:13.5px; margin-top:12px; min-height:1em; }
   .msg.err { color:var(--err); }
   .hidden { display:none !important; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns:1fr; } }
+  .phead.static { cursor:default; }
   footer { color:var(--muted); font-size:12.5px; max-width:1100px; margin:auto; padding:0 24px 32px; }
 </style>
 </head>
@@ -69,7 +72,8 @@
     <h1><span>LO</span> Search</h1>
     <div class="sub">Land owners of under-construction residential projects in Hyderabad, from Telangana RERA filings</div>
   </div>
-  <div class="who hidden" id="who"><div id="whoEmail"></div><button id="logout">Log out</button></div>
+  <div class="who hidden" id="who"><div id="whoEmail"></div>
+    <button id="adminBtn" class="hidden">Analytics</button> <button id="logout">Log out</button></div>
 </header>
 
 <main>
@@ -96,6 +100,30 @@
       <button id="export">Export CSV</button>
     </div>
     <div id="list"><div class="empty">Loading…</div></div>
+  </section>
+
+  <section class="hidden" id="admin">
+    <div class="controls">
+      <strong style="align-self:center">Search analytics</strong>
+      <select id="range">
+        <option value="1">Last 24 hours</option>
+        <option value="7" selected>Last 7 days</option>
+        <option value="30">Last 30 days</option>
+        <option value="3650">All time</option>
+      </select>
+      <button id="refresh">Refresh</button>
+      <button id="exportLog">Export log CSV</button>
+      <button id="backBtn">Back to search</button>
+    </div>
+    <div class="stats" id="aStats"></div>
+    <div class="grid2">
+      <div class="project"><div class="phead static"><h2>Top searches</h2></div>
+        <table><thead><tr><th>Search</th><th>Times</th><th>Users</th><th>Last results</th></tr></thead><tbody id="aTop"></tbody></table></div>
+      <div class="project"><div class="phead static"><h2>Users</h2></div>
+        <table><thead><tr><th>Email</th><th>Searches</th><th>Last search</th></tr></thead><tbody id="aUsers"></tbody></table></div>
+    </div>
+    <div class="project"><div class="phead static"><h2>All searches (latest first)</h2></div>
+      <table><thead><tr><th>When</th><th>Email</th><th>Search</th><th>Project filter</th><th>Results</th></tr></thead><tbody id="aLog"></tbody></table></div>
   </section>
 </main>
 <footer>
@@ -142,18 +170,84 @@ $('#logout').addEventListener('click', () => sb.auth.signOut());
 sb.auth.onAuthStateChange((_event, session) => show(session));
 sb.auth.getSession().then(({ data }) => show(data.session));
 
-function show(session) {
+let isAdmin = false;
+async function show(session) {
   const signedIn = !!session;
   $('#authBox').classList.toggle('hidden', signedIn);
   $('#app').classList.toggle('hidden', !signedIn);
+  $('#admin').classList.add('hidden');
   $('#who').classList.toggle('hidden', !signedIn);
   if (signedIn) {
     $('#whoEmail').textContent = session.user.email;
-    if (!loaded) { loaded = true; load(); }
+    if (!loaded) {
+      loaded = true; load();
+      const { data } = await sb.rpc('is_admin');
+      isAdmin = data === true;
+      $('#adminBtn').classList.toggle('hidden', !isAdmin);
+    }
   } else {
-    loaded = false; DATA = [];
+    loaded = false; DATA = []; isAdmin = false;
+    $('#adminBtn').classList.add('hidden');
   }
 }
+
+// ---------- search log ----------
+let logTimer = null, lastLogged = '';
+function scheduleLog() {
+  clearTimeout(logTimer);
+  logTimer = setTimeout(async () => {
+    const query = $('#q').value.trim(), project_filter = $('#proj').value;
+    if (query.length < 2 && !project_filter) return;
+    const key = query.toLowerCase() + '|' + project_filter;
+    if (key === lastLogged) return;
+    lastLogged = key;
+    const results_count = filtered().reduce((n, p) => n + p.owners.length, 0);
+    await sb.from('search_logs').insert({ query, project_filter, results_count });
+  }, 1500);
+}
+
+// ---------- admin analytics ----------
+let LOGS = [];
+$('#adminBtn').addEventListener('click', () => { $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
+$('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); });
+$('#refresh').addEventListener('click', loadAnalytics);
+$('#range').addEventListener('change', loadAnalytics);
+
+async function loadAnalytics() {
+  const since = new Date(Date.now() - (+$('#range').value) * 864e5).toISOString();
+  $('#aLog').innerHTML = '<tr><td colspan="5">Loading…</td></tr>';
+  const { data, error } = await sb.from('search_logs')
+    .select('created_at, email, query, project_filter, results_count')
+    .gte('created_at', since).order('created_at', { ascending: false }).limit(5000);
+  if (error) { $('#aLog').innerHTML = `<tr><td colspan="5">Could not load: ${esc(error.message)}</td></tr>`; return; }
+  LOGS = data;
+  const fmt = d => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+  const users = new Map(), top = new Map();
+  for (const l of LOGS) {
+    const u = users.get(l.email) || { n: 0, last: l.created_at }; u.n++; users.set(l.email, u);
+    const label = (l.query || '') + (l.project_filter ? `  [${l.project_filter}]` : '');
+    const k = label.toLowerCase();
+    const t = top.get(k) || { label, n: 0, users: new Set(), results: l.results_count }; t.n++; t.users.add(l.email); top.set(k, t);
+  }
+  const noResults = LOGS.filter(l => l.results_count === 0).length;
+  $('#aStats').innerHTML = [[LOGS.length, 'Searches'], [users.size, 'Users searching'], [top.size, 'Unique searches'], [noResults, 'Searches with no results']]
+    .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
+  $('#aTop').innerHTML = [...top.values()].sort((a, b) => b.n - a.n).slice(0, 25)
+    .map(t => `<tr><td>${esc(t.label)}</td><td>${t.n}</td><td>${t.users.size}</td><td>${t.results}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
+  $('#aUsers').innerHTML = [...users.entries()].sort((a, b) => b[1].n - a[1].n)
+    .map(([e, u]) => `<tr><td>${esc(e)}</td><td>${u.n}</td><td>${fmt(u.last)}</td></tr>`).join('') || '<tr><td colspan="3">No users yet.</td></tr>';
+  $('#aLog').innerHTML = LOGS.slice(0, 500)
+    .map(l => `<tr><td>${fmt(l.created_at)}</td><td>${esc(l.email)}</td><td>${esc(l.query)}</td><td>${esc(l.project_filter)}</td><td>${l.results_count}</td></tr>`).join('') || '<tr><td colspan="5">No searches yet.</td></tr>';
+}
+$('#exportLog').addEventListener('click', () => {
+  const cell = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['When','Email','Search','Project filter','Results'].map(cell).join(',')]
+    .concat(LOGS.map(l => [l.created_at, l.email, l.query, l.project_filter, l.results_count].map(cell).join(',')));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = 'lo_search_log.csv';
+  a.click();
+});
 
 // ---------- data ----------
 async function load() {
@@ -207,12 +301,12 @@ function render() {
         </tbody>
       </table>
     </section>`).join('');
-  document.querySelectorAll('.phead').forEach(h =>
+  document.querySelectorAll('#list .phead').forEach(h =>
     h.addEventListener('click', () => h.parentElement.classList.toggle('collapsed')));
 }
 
-$('#q').addEventListener('input', render);
-$('#proj').addEventListener('change', render);
+$('#q').addEventListener('input', () => { render(); scheduleLog(); });
+$('#proj').addEventListener('change', () => { render(); scheduleLog(); });
 $('#toggle').addEventListener('click', () => {
   collapsed = !collapsed;
   $('#toggle').textContent = collapsed ? 'Expand all' : 'Collapse all';
