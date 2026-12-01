@@ -33,7 +33,8 @@
   input, select, button { font:inherit; color:inherit; background:var(--card); border:1px solid var(--line);
               border-radius:8px; padding:9px 12px; }
   .controls input { flex:1; min-width:240px; }
-  .controls.home { position:static; max-width:640px; margin:18vh auto 0; }
+  .controls.home { position:static; max-width:640px; margin:0 auto; }
+  .stats.home { max-width:640px; margin:12vh auto 20px; justify-content:center; }
   .controls.home input { font-size:17px; padding:14px 18px; border-radius:12px; }
   .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
   button { cursor:pointer; }
@@ -95,7 +96,7 @@
   </section>
 
   <section class="hidden" id="app">
-    <div class="stats hidden" id="stats"></div>
+    <div class="stats home" id="stats"></div>
     <div class="controls home" id="controls">
       <input id="q" type="search" placeholder="Search land owner, project, builder or address…" autofocus>
       <button id="toggle" class="after-search hidden">Collapse all</button>
@@ -257,9 +258,8 @@ async function load() {
     .order('name');
   if (error) { $('#list').innerHTML = `<div class="empty">Could not load data: ${esc(error.message)}</div>`; return; }
   DATA = data.map(p => ({ ...p, owners: (p.land_owners || []).sort((a, b) => a.id - b.id) }));
-  const totalOwners = DATA.reduce((n, p) => n + p.owners.length, 0);
-  const builders = new Set(DATA.map(p => p.builder)).size;
-  $('#stats').innerHTML = [[DATA.length, 'Projects'], [totalOwners, 'Land owners'], [builders, 'Builders']]
+  const totalOwners = DATA.reduce((n, p) => n + p.owners.filter(o => !o.name.startsWith('None declared')).length, 0);
+  $('#stats').innerHTML = [[DATA.length, 'Projects'], [totalOwners, 'Land owners']]
     .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
   render();
 }
@@ -278,6 +278,7 @@ function render() {
   const q = $('#q').value.trim();
   const searching = q.length >= 2;
   $('#controls').classList.toggle('home', !searching);
+  $('#stats').classList.toggle('home', !searching);
   document.querySelectorAll('.after-search').forEach(el => el.classList.toggle('hidden', !searching));
   if (!searching) { $('#list').innerHTML = ''; return; }
   const rows = filtered();
