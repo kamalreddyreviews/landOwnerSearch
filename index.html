@@ -191,8 +191,6 @@
         <input id="otp" type="text" placeholder="6-digit OTP" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
         <button type="submit" class="primary" style="width:100%">Verify &amp; log in</button>
       </form>
-      <div class="divider">or</div>
-      <button class="linkbtn" id="useEmail">Use email instead</button>
     </div>
 
     <div id="emailBox">
@@ -204,7 +202,6 @@
           <button type="submit" data-mode="signup">Sign up</button>
         </div>
       </form>
-      <button class="linkbtn hidden" id="usePhone">Use mobile number instead</button>
     </div>
     <div class="msg" id="authMsg"></div>
   </section>
@@ -347,14 +344,11 @@ function openAuth(limitHit) {
     : 'Log in or create a free account to search land owners.';
   $('#phoneBox').classList.toggle('hidden', !PHONE);
   $('#emailBox').classList.toggle('hidden', PHONE);
-  $('#usePhone').classList.toggle('hidden', !PHONE);
   $('#authMsg').textContent = '';
   $('#authModal').classList.remove('hidden');
 }
 $('#loginBtn').addEventListener('click', () => openAuth(false));
 $('#authClose').addEventListener('click', () => $('#authModal').classList.add('hidden'));
-$('#useEmail').addEventListener('click', () => { $('#phoneBox').classList.add('hidden'); $('#emailBox').classList.remove('hidden'); });
-$('#usePhone').addEventListener('click', () => { $('#emailBox').classList.add('hidden'); $('#phoneBox').classList.remove('hidden'); });
 const say = (text, err) => { const m = $('#authMsg'); m.className = 'msg' + (err ? ' err' : ''); m.textContent = text; };
 
 // mobile OTP
