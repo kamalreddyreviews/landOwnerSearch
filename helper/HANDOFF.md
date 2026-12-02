@@ -80,7 +80,9 @@ Each owner line comes back as `name | type | arrangement | office number | other
 
 ### Lessons learned
 - **Name variants:** RERA names often differ from marketing names. Examples: "Fortune Grande" is **FORTUNE SURAJ BHAN GRANDE**, "DSR Altitudes" is **ALTITUDES BY DSR**, and "Raghava Cinq" is just **CINQ**. If the exact name isn't found, try one distinctive word, or search the builder in **Promoter Name**.
+- **4 characters minimum:** RERA rejects Promoter or Project Name searches shorter than 4 characters (a browser pop-up the person must click OK on). For short names add a space, e.g. `GHR ` or `DSR `.
 - **Several matches:** if several projects match, pick the one that fits the item's name, area and notes, in Hyderabad (Ranga Reddy, Hyderabad, Medchal or Sangareddy districts). Apartments, villas and **plotted developments** are all in scope; skip projects in other districts and purely commercial ones.
+- **Completion date 2025 or later only:** in builder sweeps, add a filing only if its completion date (the Revised Proposed Date of Completion when given, else the Proposed Date of Completion) is in **2025 or later**. Older filings are finished projects: skip them and list them in the submit note.
 - **Not found:** if a project can't be found after 2 tries, note it and move on.
 - **Pace:** go slowly. This is a government site, so don't fire requests in a tight loop.
 
