@@ -87,7 +87,8 @@
   #stats .stat { text-align:center; background:color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter:blur(6px); }
   .reqlink { text-align:center; color:var(--muted); font-size:13.5px; margin-top:14px; }
   body.searching #reqHome { display:none; }
-  .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
+  .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .sharebtn { background:var(--accent-soft); color:var(--accent); border:0; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:600; cursor:pointer; }
   button { cursor:pointer; }
   button:hover { border-color:var(--accent); }
   button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
@@ -428,14 +429,45 @@ document.querySelectorAll('#suggest button').forEach(b => b.addEventListener('cl
 }));
 $('#q').addEventListener('input', () => { if (!$('#q').value.trim()) goHome(); });
 
-function goHome() {
+// ---------- shareable search links: ?q=<search> ----------
+function urlQuery() { return (new URLSearchParams(location.search).get('q') || '').trim(); }
+function setUrlQuery(q) {
+  if (urlQuery() === q) return;
+  const u = new URL(location.href);
+  if (q) u.searchParams.set('q', q); else u.searchParams.delete('q');
+  history.pushState({ q }, '', u);
+}
+window.addEventListener('popstate', () => {
+  const q = urlQuery();
+  $('#q').value = q;
+  if (q) runSearch(q, true); else goHome(true);
+});
+(async () => {
+  const q = urlQuery();
+  if (!q) return;
+  $('#q').value = q;
+  const { data } = await sb.auth.getSession();   // use the saved login before searching
+  session = data.session || session;
+  runSearch(q, true);
+})();
+
+async function shareSearch(btn) {
+  const url = location.href, title = 'Land owners: ' + lastQuery;
+  if (navigator.share) { try { await navigator.share({ title, url }); } catch (_) {} return; }
+  try { await navigator.clipboard.writeText(url); btn.textContent = 'Link copied'; }
+  catch (_) { prompt('Copy this link:', url); return; }
+  setTimeout(() => { btn.textContent = 'Share'; }, 2000);
+}
+
+function goHome(fromUrl) {
+  if (!fromUrl) setUrlQuery('');
   document.body.classList.remove('searching');
   $('#ytAfter').classList.add('hidden');
   document.querySelectorAll('.after-search').forEach(el => el.classList.add('hidden'));
   $('#list').innerHTML = '';
 }
 
-async function runSearch(raw) {
+async function runSearch(raw, fromUrl) {
   const q = raw.trim();
   if (q.length < 2) { $('#freebar').textContent = 'Type at least 2 characters.'; return; }
   $('#freebar').textContent = 'Searching…';
@@ -447,6 +479,7 @@ async function runSearch(raw) {
     $('#freebar').textContent = 'Search failed: ' + error.message; return;
   }
   lastQuery = q; lastRows = data.projects || [];
+  if (!fromUrl) setUrlQuery(q);
   $('#freebar').textContent = data.free_left === null || data.free_left === undefined ? ''
     : data.free_left > 0 ? `${data.free_left} free search${data.free_left === 1 ? '' : 'es'} left. Log in for unlimited searches.`
     : 'That was your last free search. Log in for unlimited searches.';
@@ -477,7 +510,7 @@ function render() {
   const summary = multi
     ? `${rows.length} projects found. Click a project to see its land owners.`
     : `${total} land owner${total === 1 ? '' : 's'} found.`;
-  $('#list').innerHTML = `<div class="resultcount">${summary}</div>` + rows.map(p => `
+  $('#list').innerHTML = `<div class="resultcount"><span>${summary}</span><button class="sharebtn" type="button">Share</button></div>` + rows.map(p => `
     <section class="project${multi ? ' collapsed' : ''}">
       <div class="phead">
         <div class="pmain">
@@ -505,6 +538,7 @@ function render() {
       </table>
     </section>`).join('');
   document.querySelectorAll('#list .showaddr').forEach(b => b.addEventListener('click', () => openAuth(false)));
+  $('#list .sharebtn').addEventListener('click', e => shareSearch(e.currentTarget));
   if (multi) document.querySelectorAll('#list .phead').forEach(h => h.addEventListener('click', () => {
     const card = h.parentElement, opening = card.classList.contains('collapsed');
     document.querySelectorAll('#list .project').forEach(c => c.classList.add('collapsed'));
