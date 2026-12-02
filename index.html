@@ -126,6 +126,19 @@
   .msg { font-size:13.5px; margin-top:12px; min-height:1em; }
   .msg.err { color:var(--err); }
   .hidden { display:none !important; }
+  #queuePanel { margin-bottom:18px; }
+  #queuePanel .phead { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .qcounts { color:var(--muted); font-size:13px; }
+  .qadd { display:flex; gap:8px; flex-wrap:wrap; padding:10px 18px; }
+  .qadd input { flex:1; min-width:140px; padding:6px 10px; }
+  .qscroll { overflow-x:auto; }
+  #qRows input, #qRows select { width:100%; padding:4px 8px; font-size:13px; }
+  #qRows td { padding:6px 10px; }
+  #qRows .qbtns { white-space:nowrap; }
+  #qRows .qbtns button { padding:4px 10px; font-size:13px; margin:0 2px 2px 0; }
+  #qRows small { color:var(--muted); display:block; }
+  .qhelpers { padding:8px 18px 14px; color:var(--muted); font-size:13px; }
+  .qhelpers button { padding:2px 10px; font-size:12px; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
   @media (max-width: 800px) { .grid2 { grid-template-columns:1fr; } }
   .phead.static { cursor:default; }
@@ -155,6 +168,7 @@
   @media (max-width: 600px) { .yt { flex-wrap:wrap; } .yt a.sub { margin-left:0; width:100%; text-align:center; } }
   #ytAfter .yt { margin:28px auto 8px; }
   footer a { color:inherit; }
+  footer .linkbtn { background:none; border:0; padding:0; font:inherit; color:inherit; text-decoration:underline; cursor:pointer; }
 
   /* ---------- phones ---------- */
   @media (max-width: 640px) {
@@ -214,7 +228,6 @@
     <span id="whoName"></span>
     <button id="adminBtn" class="hidden">Analytics</button>
     <button id="loginBtn" class="hidden">Log in</button>
-    <button id="logout" class="hidden">Log out</button>
   </div>
 </header>
 
@@ -262,6 +275,25 @@
       <button id="exportLog">Export log CSV</button>
       <button id="backBtn">Back to search</button>
     </div>
+    <div class="project" id="queuePanel"><div class="phead static"><h2>RERA queue</h2>
+        <select id="qFilter">
+          <option value="proposed" selected>Proposed (to review)</option><option value="approved">Approved</option>
+          <option value="in_progress">In progress</option><option value="scraped">Scraped (to load)</option>
+          <option value="done">Loaded</option><option value="rejected">Rejected</option>
+          <option value="not_found,skipped">Not found / skipped</option><option value="all">All</option>
+        </select>
+        <span class="qcounts" id="qCounts"></span></div>
+      <form class="qadd" id="qAdd">
+        <input id="qaName" placeholder="Add a project (name)" maxlength="120" required>
+        <select id="qaBy"><option value="name">by name</option><option value="rera_no">by RERA no.</option><option value="promoter">by promoter</option></select>
+        <input id="qaTerm" placeholder="Search term (optional)" maxlength="120">
+        <input id="qaArea" placeholder="Area (optional)" maxlength="80">
+        <button>Add as approved</button>
+      </form>
+      <div class="qscroll"><table><thead><tr><th>Project</th><th>Search on RERA</th><th>Why</th><th>Notes</th><th>Status</th><th></th></tr></thead>
+        <tbody id="qRows"></tbody></table></div>
+      <div class="qhelpers" id="qHelpers"></div>
+    </div>
     <div class="stats" id="aStats"></div>
     <div class="grid2">
       <div class="project"><div class="phead static"><h2>Top searches</h2></div>
@@ -298,7 +330,7 @@
   <section class="auth">
     <button class="close" id="authClose" aria-label="Close">×</button>
     <h2 id="authTitle">Log in to keep searching</h2>
-    <p id="authLede">You've used your 5 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers.</p>
+    <p id="authLede">You've used your 15 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers.</p>
 
     <div id="phoneBox" class="hidden">
       <form id="phoneForm">
@@ -327,7 +359,7 @@
 
 <footer>
   Source: Telangana RERA (rerait.telangana.gov.in) filings<span id="asofFoot"></span>. For information only; verify on RERA before you pay.
-  · <a href="privacy.html">Privacy &amp; Disclaimer</a><span id="contactFoot"></span><span id="ytFoot"></span>
+  · <a href="privacy.html">Privacy &amp; Disclaimer</a><span id="contactFoot"></span><span id="ytFoot"></span><span id="logoutWrap" class="hidden"> · <button id="logout" class="linkbtn hidden">Log out</button></span>
 </footer>
 
 <script src="config.js"></script>
@@ -381,6 +413,7 @@ async function updateHeader() {
   $('#whoName').textContent = real ? userLabel(session.user) : '';
   $('#loginBtn').classList.toggle('hidden', real);
   $('#logout').classList.toggle('hidden', !real);
+  $('#logoutWrap').classList.toggle('hidden', !real);
   isAdmin = false;
   if (real) {
     const { data } = await sb.rpc('is_admin');
@@ -494,6 +527,17 @@ function akaLine(p, q) {
   return names.length ? `<div class="aka">Also known as ${hl(names.join(' · '), q)}</div>` : '';
 }
 
+// RERA details that are searched but not shown on the card: show the ones this search matched.
+function detailLine(p, q) {
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const words = String(q || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 1);
+  const shown = norm([p.name, p.popular_name, p.builder, p.location, p.approved, p.completion, p.rera_no, p.aliases].join('|'));
+  const fields = [['Survey nos.', p.survey_numbers], ['Promoter members', p.members], ['Type', p.project_type],
+                  ['Towers', p.towers], ['Land area (sq m)', p.land_area]];
+  const hits = fields.filter(([, v]) => v && words.some(w => norm(v).includes(w) && !shown.includes(w)));
+  return hits.map(([k, v]) => `<div class="aka">${k}: ${hl(v, q)}</div>`).join('');
+}
+
 function render() {
   const q = lastQuery, rows = lastRows;
   document.body.classList.add('searching');
@@ -527,6 +571,7 @@ function render() {
           ${p.popular_name ? `<div class="aka">RERA name: <b>${hl(p.name, q)}</b></div>` : ''}
           ${p.rera_no ? `<div class="aka">RERA no. <b>${hl(p.rera_no, q)}</b></div>` : ''}
           ${akaLine(p, q)}
+          ${detailLine(p, q)}
         </div>
       </div>
       <table>
@@ -551,7 +596,7 @@ const PHONE = !!CFG.PHONE_LOGIN;
 function openAuth(limitHit) {
   $('#authTitle').textContent = limitHit ? 'Log in to keep searching' : 'Log in';
   $('#authLede').textContent = limitHit
-    ? "You've used your 5 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers."
+    ? "You've used your 15 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers."
     : 'Log in or create a free account to search land owners.';
   $('#phoneBox').classList.toggle('hidden', !PHONE);
   $('#emailBox').classList.toggle('hidden', PHONE);
@@ -625,9 +670,9 @@ $('#reqForm').addEventListener('submit', async e => {
 
 // ---------- admin analytics ----------
 let LOGS = [];
-$('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
+$('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); loadQueue(); });
 $('#backBtn').addEventListener('click', () => { $('#admin').classList.add('hidden'); $('#app').classList.remove('hidden'); if (!lastRows.length) goHome(); });
-$('#refresh').addEventListener('click', loadAnalytics);
+$('#refresh').addEventListener('click', () => { loadAnalytics(); loadQueue(); });
 $('#range').addEventListener('change', loadAnalytics);
 const who = l => l.email || (l.project_filter === 'guest' ? 'Guest' : 'Unknown');
 
@@ -680,6 +725,74 @@ $('#exportLog').addEventListener('click', () => {
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
   a.download = 'lo_search_log.csv';
   a.click();
+});
+
+// ---------- admin: RERA queue ----------
+const Q_LABEL = { proposed:'Proposed', approved:'Approved', in_progress:'In progress', scraped:'Scraped', done:'Loaded',
+  rejected:'Rejected', not_found:'Not found', skipped:'Skipped' };
+let QROWS = [];
+async function loadQueue() {
+  $('#qRows').innerHTML = '<tr><td colspan="6">Loading…</td></tr>';
+  const { data, error } = await sb.from('rera_queue')
+    .select('id,name,search_by,search_term,area,units,possession,notes,source,search_count,request_count,status,priority,claimed_by,claimed_at,result_note,updated_at,result')
+    .order('id').limit(2000);
+  if (error) { $('#qRows').innerHTML = `<tr><td colspan="6">Could not load: ${esc(error.message)}</td></tr>`; return; }
+  QROWS = data;
+  const counts = {};
+  for (const r of QROWS) counts[r.status] = (counts[r.status] || 0) + 1;
+  $('#qCounts').textContent = Object.keys(Q_LABEL).filter(k => counts[k]).map(k => `${Q_LABEL[k]} ${counts[k]}`).join(' · ');
+  renderQueue();
+  const { data: helpers } = await sb.from('rera_helpers').select('id,name,active,last_seen').order('id');
+  const fmt = d => d ? new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : 'never';
+  $('#qHelpers').innerHTML = (helpers || []).length ? 'Helpers: ' + helpers.map(h =>
+    `${esc(h.name)} (${h.active ? 'on' : 'off'}, last seen ${fmt(h.last_seen)}) <button data-helper="${h.id}" data-on="${h.active ? 0 : 1}">${h.active ? 'Switch off' : 'Switch on'}</button>`).join(' · ') : '';
+}
+function renderQueue() {
+  const f = $('#qFilter').value.split(',');
+  const rows = QROWS.filter(r => f[0] === 'all' || f.includes(r.status))
+    .sort((a, b) => (b.priority - a.priority) || ((b.request_count + b.search_count) - (a.request_count + a.search_count)) || (a.id - b.id));
+  $('#qRows').innerHTML = rows.map(r => {
+    const why = [r.source === 'listing' ? 'listing' : '', r.search_count ? `searched ×${r.search_count}` : '', r.request_count ? `requested ×${r.request_count}` : '',
+      r.area, r.units ? `${r.units} units` : '', r.possession].filter(Boolean).map(esc).join('<br>');
+    let res = '';
+    if (r.result) { const owners = r.result.reduce((n, p) => n + (p.owners || []).length, 0);
+      res = `<small>${r.result.length} filing${r.result.length === 1 ? '' : 's'}, ${owners} land owners</small>`; }
+    if (r.claimed_by && ['in_progress', 'scraped', 'not_found', 'skipped'].includes(r.status)) res += `<small>by ${esc(r.claimed_by)}</small>`;
+    if (r.result_note) res += `<small>${esc(r.result_note)}</small>`;
+    const btn = (s, label) => r.status === s ? '' : `<button data-q="${r.id}" data-s="${s}">${label}</button>`;
+    return `<tr data-row="${r.id}">
+      <td><input data-f="name" value="${esc(r.name)}"></td>
+      <td><select data-f="search_by">${['name', 'rera_no', 'promoter'].map(v => `<option value="${v}"${v === r.search_by ? ' selected' : ''}>${{ name: 'Project name', rera_no: 'RERA no.', promoter: 'Promoter' }[v]}</option>`).join('')}</select>
+          <input data-f="search_term" value="${esc(r.search_term)}"></td>
+      <td><small>${why}</small></td>
+      <td><input data-f="notes" value="${esc(r.notes)}"></td>
+      <td>${Q_LABEL[r.status] || esc(r.status)}${res}</td>
+      <td class="qbtns">${['proposed', 'rejected'].includes(r.status) ? btn('approved', 'Approve') : ''}${['proposed', 'approved'].includes(r.status) ? btn('rejected', 'Reject') : ''}${['in_progress', 'not_found', 'skipped'].includes(r.status) ? btn('approved', 'Back to approved') : ''}<button data-q="${r.id}" data-s="">Save</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="6">Nothing here.</td></tr>';
+}
+$('#qFilter').addEventListener('change', renderQueue);
+$('#qRows').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-q]'); if (!b) return;
+  const tr = b.closest('tr'), v = f => tr.querySelector(`[data-f="${f}"]`).value;
+  b.disabled = true;
+  const { error } = await sb.rpc('admin_queue_update', { p_id: +b.dataset.q, p_status: b.dataset.s || null,
+    p_name: v('name'), p_search_by: v('search_by'), p_search_term: v('search_term'), p_notes: v('notes') });
+  if (error) { b.disabled = false; alert('Could not save: ' + error.message); return; }
+  loadQueue();
+});
+$('#qAdd').addEventListener('submit', async e => {
+  e.preventDefault();
+  const { error } = await sb.rpc('admin_queue_add', { p_name: $('#qaName').value, p_search_by: $('#qaBy').value,
+    p_search_term: $('#qaTerm').value, p_area: $('#qaArea').value });
+  if (error) { alert('Could not add: ' + error.message); return; }
+  $('#qAdd').reset(); $('#qFilter').value = 'approved'; loadQueue();
+});
+$('#qHelpers').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-helper]'); if (!b) return;
+  const { error } = await sb.rpc('admin_helper_set_active', { p_id: +b.dataset.helper, p_active: b.dataset.on === '1' });
+  if (error) { alert('Could not change: ' + error.message); return; }
+  loadQueue();
 });
 </script>
 </body>
