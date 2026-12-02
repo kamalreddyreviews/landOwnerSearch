@@ -200,7 +200,7 @@
   <section class="auth">
     <button class="close" id="authClose" aria-label="Close">×</button>
     <h2 id="authTitle">Log in to keep searching</h2>
-    <p id="authLede">You've used your 3 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers.</p>
+    <p id="authLede">You've used your 10 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers.</p>
 
     <div id="phoneBox" class="hidden">
       <form id="phoneForm">
@@ -385,7 +385,7 @@ const PHONE = !!CFG.PHONE_LOGIN;
 function openAuth(limitHit) {
   $('#authTitle').textContent = limitHit ? 'Log in to keep searching' : 'Log in';
   $('#authLede').textContent = limitHit
-    ? "You've used your 3 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers."
+    ? "You've used your 10 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers."
     : 'Log in or create a free account to search land owners.';
   $('#phoneBox').classList.toggle('hidden', !PHONE);
   $('#emailBox').classList.toggle('hidden', PHONE);
