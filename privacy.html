@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Privacy &amp; Disclaimer · Land Owner Search</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e4e2db; --accent:#0f6e5a; --accent-soft:#e3f1ec; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171c; --card:#1c2027; --ink:#e8eaee; --muted:#9aa3b2; --line:#2c313a; --accent:#4cc3a2; --accent-soft:#1e3330; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15.5px/1.65 "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+         background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased; }
+  header { max-width:760px; margin:0 auto; padding:18px 24px; }
+  header a { color:inherit; text-decoration:none; font-weight:700; font-size:18px; }
+  header a span { color:var(--accent); }
+  main { max-width:760px; margin:0 auto; padding:8px 24px 48px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:12px 0 4px; }
+  .updated { color:var(--muted); font-size:13.5px; margin:0 0 24px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 22px; margin-bottom:16px; }
+  h2 { font-size:17px; margin:0 0 8px; }
+  p, li { margin:6px 0; }
+  ul { padding-left:20px; margin:6px 0; }
+  .note { background:var(--accent-soft); border-color:transparent; }
+  a { color:var(--accent); }
+  footer { max-width:760px; margin:0 auto; padding:0 24px 32px; color:var(--muted); font-size:12.5px; text-align:center; }
+</style>
+</head>
+<body>
+<header><a href="./"><span>Land Owner</span> Search</a></header>
+<main>
+  <h1>Privacy &amp; Disclaimer</h1>
+  <p class="updated">Last updated: <span class="asof"></span></p>
+
+  <section class="note">
+    <h2>In short</h2>
+    <ul>
+      <li>Land owner details here are copied from public Telangana RERA filings. Data as of <strong class="asof"></strong>.</li>
+      <li>It is for information only and may be incomplete or out of date. Always verify on the official RERA website before you make any payment or sign anything.</li>
+      <li>We collect your login (email or mobile number) and the searches you make, only to run the site and stop abuse. We do not sell your data.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where the data comes from</h2>
+    <p>Every project and land owner shown is taken from the project's registration on the Telangana Real Estate Regulatory Authority website, <a href="https://rerait.telangana.gov.in" target="_blank" rel="noopener">rerait.telangana.gov.in</a>, mainly the section "Promoter (Land Owner / Investor) Details". Builders publish this information there as required by law.</p>
+    <p>We copy names, the type of arrangement (for example area share) and the addresses exactly as filed. Addresses are shown only to logged-in users.</p>
+  </section>
+
+  <section>
+    <h2>Disclaimer</h2>
+    <ul>
+      <li>The information is provided as it appeared on RERA when we collected it (data as of <span class="asof"></span>). Filings change, and we may have missed or mis-copied something.</li>
+      <li>It is not legal, financial or property advice. Do not rely on it alone for any decision. Check the latest filing on RERA and consult a lawyer for due diligence.</li>
+      <li>Land Owner Search is an independent project. It is not affiliated with Telangana RERA or with any builder or project listed.</li>
+      <li>We are not responsible for any loss arising from use of this information.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Corrections and removal requests</h2>
+    <p>If something is wrong, or you are listed and want an entry reviewed, email us at <a class="contact" href="#"></a> with the project name and what should change. We aim to reply within 7 days. Where the information is still on RERA, we may correct it to match the current filing rather than remove it.</p>
+  </section>
+
+  <section>
+    <h2>What we collect about you</h2>
+    <ul>
+      <li><strong>Account:</strong> your email address (or mobile number, when mobile login is available), used only to log you in.</li>
+      <li><strong>Searches:</strong> what you search for, when, and how many results you got, linked to your account or to an anonymous guest session. We use this to limit free guest searches, prevent bots and scraping, and understand what people look for.</li>
+      <li><strong>Guests:</strong> if you search without logging in, your browser gets an anonymous session so we can count your 3 free searches. No name or email is attached.</li>
+      <li><strong>Technical data:</strong> like any website, our hosting and service providers may log your IP address and browser details.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Who handles your data</h2>
+    <ul>
+      <li><strong>Supabase</strong> stores accounts, search logs and the land owner data (servers in Mumbai, India).</li>
+      <li><strong>GitHub Pages</strong> hosts this website.</li>
+      <li><strong>jsDelivr</strong> serves a code library the site uses.</li>
+    </ul>
+    <p>We do not sell or rent your data, and we do not use it for advertising.</p>
+  </section>
+
+  <section>
+    <h2>How long we keep it, and your choices</h2>
+    <p>We keep your account and search history while your account exists. You can ask us to show you what we hold, correct it, or delete your account and searches by emailing <a class="contact" href="#"></a>.</p>
+  </section>
+
+  <section>
+    <h2>Changes</h2>
+    <p>We may update this page. The date at the top shows when it last changed.</p>
+  </section>
+</main>
+<footer><a href="./">Back to search</a></footer>
+<script src="config.js"></script>
+<script>
+  const C = window.LO_CONFIG || {};
+  document.querySelectorAll('.asof').forEach(e => e.textContent = C.DATA_AS_OF || '');
+  document.querySelectorAll('a.contact').forEach(a => {
+    if (C.CONTACT_EMAIL) { a.textContent = C.CONTACT_EMAIL; a.href = 'mailto:' + C.CONTACT_EMAIL; }
+    else { a.textContent = '(contact email coming soon)'; a.removeAttribute('href'); }
+  });
+</script>
+</body>
+</html>

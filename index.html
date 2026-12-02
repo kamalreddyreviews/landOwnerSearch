@@ -42,7 +42,7 @@
   .suggest { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:18px auto 0; color:var(--muted); font-size:13.5px; align-items:center; }
   .suggest button { border-radius:999px; padding:5px 14px; font-size:13px; background:var(--card); }
   .suggest button:hover { color:var(--accent); }
-  body.searching .hero, body.searching #stats, body.searching #suggest, body.searching #points { display:none; }
+  body.searching .hero, body.searching #stats, body.searching #suggest, body.searching #points, body.searching #ytHome { display:none; }
   main { max-width:1100px; margin:auto; padding:8px 24px 48px; }
   .stats { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0; }
   .stat { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 20px; min-width:150px; }
@@ -109,6 +109,18 @@
   .modal .close { position:absolute; right:10px; top:8px; border:0; background:transparent; font-size:20px; color:var(--muted); }
   .linkbtn { border:0; background:transparent; color:var(--accent); padding:0; font-size:13.5px; margin-top:10px; }
   .divider { text-align:center; color:var(--muted); font-size:12px; margin:14px 0 10px; }
+  .yt { display:flex; align-items:center; gap:16px; max-width:640px; margin:28px auto 0; padding:16px 18px;
+        background:var(--card); border:1px solid var(--line); border-radius:16px; text-align:left;
+        box-shadow:0 12px 32px -18px rgba(0,0,0,.35); }
+  .yt .play { flex:none; width:48px; height:48px; border-radius:12px; background:#ff0033; display:grid; place-items:center; }
+  .yt h3 { margin:0; font-size:15.5px; letter-spacing:-.01em; }
+  .yt p { margin:3px 0 0; color:var(--muted); font-size:13.5px; line-height:1.45; }
+  .yt a.sub { flex:none; margin-left:auto; background:#ff0033; color:#fff; text-decoration:none; font-weight:700;
+        font-size:14px; padding:10px 16px; border-radius:999px; white-space:nowrap; }
+  .yt a.sub:hover { filter:brightness(1.08); }
+  @media (max-width: 600px) { .yt { flex-wrap:wrap; } .yt a.sub { margin-left:0; width:100%; text-align:center; } }
+  #ytAfter .yt { margin:28px auto 8px; }
+  footer a { color:inherit; }
 </style>
 </head>
 <body>
@@ -149,7 +161,9 @@
     <div class="points" id="points">
       <span>Straight from RERA filings</span><span>Builder, partners and land owners</span><span>3 free searches</span>
     </div>
+    <div id="ytHome" class="hidden"></div>
     <div id="list"></div>
+    <div id="ytAfter" class="hidden"></div>
   </section>
 
   <section class="hidden" id="admin">
@@ -209,7 +223,8 @@
 </div>
 
 <footer>
-  Source: Telangana RERA (rerait.telangana.gov.in), section "Promoter (Land Owner / Investor) Details" on each project's registration.
+  Source: Telangana RERA (rerait.telangana.gov.in) filings<span id="asofFoot"></span>. For information only; verify on RERA before you pay.
+  · <a href="privacy.html">Privacy &amp; Disclaimer</a><span id="contactFoot"></span><span id="ytFoot"></span>
 </footer>
 
 <script src="config.js"></script>
@@ -267,6 +282,26 @@ async function ensureSession() {
   return true;
 }
 
+
+// ---------- footer: data date + contact ----------
+if (CFG.DATA_AS_OF) $('#asofFoot').textContent = ', data as of ' + CFG.DATA_AS_OF;
+if (CFG.CONTACT_EMAIL) $('#contactFoot').innerHTML = ` · <a href="mailto:${esc(CFG.CONTACT_EMAIL)}?subject=Land%20Owner%20Search%20correction">Report a correction</a>`;
+
+// ---------- YouTube channel ----------
+const YT = CFG.YOUTUBE_URL;
+if (YT) {
+  const sub = YT.replace(/\/$/, '') + '?sub_confirmation=1';
+  const card = `<div class="yt">
+      <div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+      <div><h3>Buying property in Hyderabad? Don't get caught out.</h3>
+        <p>We break down projects, builders and land deals in plain language on YouTube, so you know what to check before you pay. Subscribe so you never miss a review.</p></div>
+      <a class="sub" href="${sub}" target="_blank" rel="noopener">Subscribe</a>
+    </div>`;
+  $('#ytHome').innerHTML = card; $('#ytHome').classList.remove('hidden');
+  $('#ytAfter').innerHTML = card;
+  $('#ytFoot').innerHTML = ` · <a href="${sub}" target="_blank" rel="noopener">Subscribe on YouTube</a>`;
+}
+
 // ---------- search ----------
 $('#searchForm').addEventListener('submit', e => { e.preventDefault(); runSearch($('#q').value); });
 document.querySelectorAll('#suggest button').forEach(b => b.addEventListener('click', () => {
@@ -276,6 +311,7 @@ $('#q').addEventListener('input', () => { if (!$('#q').value.trim()) goHome(); }
 
 function goHome() {
   document.body.classList.remove('searching');
+  $('#ytAfter').classList.add('hidden');
   document.querySelectorAll('.after-search').forEach(el => el.classList.add('hidden'));
   $('#list').innerHTML = '';
 }
@@ -302,6 +338,7 @@ function render() {
   const q = lastQuery, rows = lastRows;
   document.body.classList.add('searching');
   document.querySelectorAll('.after-search').forEach(el => el.classList.remove('hidden'));
+  if (YT) $('#ytAfter').classList.remove('hidden');
   const total = rows.reduce((n, p) => n + (p.owners || []).length, 0);
   if (!rows.length) { $('#list').innerHTML = '<div class="empty">No matches.</div>'; return; }
   const multi = rows.length > 1;
