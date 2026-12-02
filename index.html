@@ -137,6 +137,10 @@
   #qRows .qbtns { white-space:nowrap; }
   #qRows .qbtns button { padding:4px 10px; font-size:13px; margin:0 2px 2px 0; }
   #qRows small { color:var(--muted); display:block; }
+  #qRows .qprev { margin-top:6px; max-width:420px; }
+  #qRows .qprev summary { cursor:pointer; font-size:13px; }
+  #qRows .qprev div { margin:6px 0; font-size:13px; }
+  #qRows .qload { background:var(--accent, #2563eb); color:#fff; border-color:transparent; }
   .qhelpers { padding:8px 18px 14px; color:var(--muted); font-size:13px; }
   .qhelpers button { padding:2px 10px; font-size:12px; }
   .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
@@ -756,7 +760,11 @@ function renderQueue() {
       r.area, r.units ? `${r.units} units` : '', r.possession].filter(Boolean).map(esc).join('<br>');
     let res = '';
     if (r.result) { const owners = r.result.reduce((n, p) => n + (p.owners || []).length, 0);
-      res = `<small>${r.result.length} filing${r.result.length === 1 ? '' : 's'}, ${owners} land owners</small>`; }
+      res = `<small>${r.result.length} filing${r.result.length === 1 ? '' : 's'}, ${owners} land owners</small>`;
+      if (r.status === 'scraped') res += `<details class="qprev"><summary>Preview</summary>${r.result.map(p => `
+        <div><b>${esc(p.popular_name || p.project)}</b>${p.popular_name ? ` <small>RERA name: ${esc(p.project)}</small>` : ''}
+        <small>${esc(p.builder)} · ${esc(p.location)} · approved ${esc(p.approved)} · completion ${esc(p.completion)} · ${esc(p.project_type || '')}${p.rera_no ? ' · ' + esc(p.rera_no) : ''}</small>
+        <small>${(p.owners || []).length} land owners${(p.owners || []).length ? ': ' + (p.owners || []).slice(0, 8).map(o => esc(o.name)).join(', ') + ((p.owners || []).length > 8 ? ' …' : '') : ' (none declared)'}</small></div>`).join('')}</details>`; }
     if (r.claimed_by && ['in_progress', 'scraped', 'not_found', 'skipped'].includes(r.status)) res += `<small>by ${esc(r.claimed_by)}</small>`;
     if (r.result_note) res += `<small>${esc(r.result_note)}</small>`;
     const btn = (s, label) => r.status === s ? '' : `<button data-q="${r.id}" data-s="${s}">${label}</button>`;
@@ -767,7 +775,7 @@ function renderQueue() {
       <td><small>${why}</small></td>
       <td><input data-f="notes" value="${esc(r.notes)}"></td>
       <td>${Q_LABEL[r.status] || esc(r.status)}${res}</td>
-      <td class="qbtns">${['proposed', 'rejected'].includes(r.status) ? btn('approved', 'Approve') : ''}${['proposed', 'approved'].includes(r.status) ? btn('rejected', 'Reject') : ''}${['in_progress', 'not_found', 'skipped'].includes(r.status) ? btn('approved', 'Back to approved') : ''}<button data-q="${r.id}" data-s="">Save</button></td>
+      <td class="qbtns">${['proposed', 'rejected'].includes(r.status) ? btn('approved', 'Approve') : ''}${['proposed', 'approved'].includes(r.status) ? btn('rejected', 'Reject') : ''}${['in_progress', 'not_found', 'skipped'].includes(r.status) ? btn('approved', 'Back to approved') : ''}${r.status === 'scraped' ? `<button class="qload" data-load="${r.id}">Load to site</button>${btn('approved', 'Send back')}` : ''}<button data-q="${r.id}" data-s="">Save</button></td>
     </tr>`;
   }).join('') || '<tr><td colspan="6">Nothing here.</td></tr>';
 }
@@ -779,6 +787,17 @@ $('#qRows').addEventListener('click', async e => {
   const { error } = await sb.rpc('admin_queue_update', { p_id: +b.dataset.q, p_status: b.dataset.s || null,
     p_name: v('name'), p_search_by: v('search_by'), p_search_term: v('search_term'), p_notes: v('notes') });
   if (error) { b.disabled = false; alert('Could not save: ' + error.message); return; }
+  loadQueue();
+});
+$('#qRows').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-load]'); if (!b) return;
+  const r = QROWS.find(x => x.id === +b.dataset.load);
+  if (!confirm(`Load "${r.name}" into the live search? It becomes searchable immediately.`)) return;
+  b.disabled = true; b.textContent = 'Loading…';
+  const { data, error } = await sb.rpc('admin_queue_load', { p_id: r.id });
+  if (error) { b.disabled = false; b.textContent = 'Load to site'; alert('Could not load: ' + error.message); return; }
+  const added = (data.added || []).map(a => `${a.project} (${a.land_owners} land owners)`).join('\n');
+  alert(`Loaded:\n${added || 'nothing new'}${(data.skipped || []).length ? '\n\nAlready in the database, not loaded again:\n' + data.skipped.join('\n') : ''}`);
   loadQueue();
 });
 $('#qAdd').addEventListener('submit', async e => {
