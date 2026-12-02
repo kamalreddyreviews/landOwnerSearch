@@ -112,7 +112,8 @@
   .yt { display:flex; align-items:center; gap:16px; max-width:640px; margin:28px auto 0; padding:16px 18px;
         background:var(--card); border:1px solid var(--line); border-radius:16px; text-align:left;
         box-shadow:0 12px 32px -18px rgba(0,0,0,.35); }
-  .yt .play { flex:none; width:48px; height:48px; border-radius:12px; background:#ff0033; display:grid; place-items:center; }
+  .yt .ytlogo { flex:none; width:68px; height:68px; border-radius:50%; object-fit:cover; background:#132322;
+        box-shadow:0 0 0 1px rgba(214,165,82,.35); }
   .yt h3 { margin:0; font-size:15.5px; letter-spacing:-.01em; }
   .yt p { margin:3px 0 0; color:var(--muted); font-size:13.5px; line-height:1.45; }
   .yt a.sub { flex:none; margin-left:auto; background:#ff0033; color:#fff; text-decoration:none; font-weight:700;
@@ -292,7 +293,7 @@ const YT = CFG.YOUTUBE_URL;
 if (YT) {
   const sub = YT.replace(/\/$/, '') + '?sub_confirmation=1';
   const card = `<div class="yt">
-      <div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div>
+      <img class="ytlogo" src="krr-logo.png" alt="Kamal Reddy Reviews" width="68" height="68">
       <div><h3>Real estate, backed by data. No hype.</h3>
         <p><strong>Kamal Reddy Reviews</strong> digs into RERA filings, prices and project numbers to show what's really happening in Hyderabad real estate. Subscribe for quality real estate content that helps you buy smarter.</p></div>
       <a class="sub" href="${sub}" target="_blank" rel="noopener">Subscribe</a>
