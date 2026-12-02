@@ -85,6 +85,8 @@
   input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent) !important; }
   #stats { justify-content:center; margin:22px auto 0; }
   #stats .stat { text-align:center; background:color-mix(in srgb, var(--card) 80%, transparent); backdrop-filter:blur(6px); }
+  .reqlink { text-align:center; color:var(--muted); font-size:13.5px; margin-top:14px; }
+  body.searching #reqHome { display:none; }
   .resultcount { color:var(--muted); font-size:13.5px; margin:0 0 12px; }
   button { cursor:pointer; }
   button:hover { border-color:var(--accent); }
@@ -230,6 +232,7 @@
       <button data-q="Kokapet">Kokapet</button><button data-q="Aparna">Aparna</button>
       <button data-q="Puppalguda">Puppalguda</button><button data-q="Western">Western</button>
     </div>
+    <div class="reqlink" id="reqHome">Project not listed? <button class="linkbtn reqbtn">Request it</button></div>
     <div class="points" id="points">
       <span>Straight from RERA filings</span><span>Builder, partners and land owners</span>
     </div>
@@ -258,10 +261,30 @@
       <div class="project"><div class="phead static"><h2>Users</h2></div>
         <table><thead><tr><th>User</th><th>Searches</th><th>Last search</th></tr></thead><tbody id="aUsers"></tbody></table></div>
     </div>
+    <div class="grid2">
+      <div class="project"><div class="phead static"><h2>Most requested projects</h2></div>
+        <table><thead><tr><th>Project</th><th>Requests</th><th>Last asked</th></tr></thead><tbody id="aReqTop"></tbody></table></div>
+      <div class="project"><div class="phead static"><h2>Project requests (latest first)</h2></div>
+        <table><thead><tr><th>When</th><th>User</th><th>Project</th><th>Details</th></tr></thead><tbody id="aReq"></tbody></table></div>
+    </div>
     <div class="project"><div class="phead static"><h2>All searches (latest first)</h2></div>
       <table><thead><tr><th>When</th><th>User</th><th>Search</th><th>Results</th></tr></thead><tbody id="aLog"></tbody></table></div>
   </section>
 </main>
+
+<div class="modal hidden" id="reqModal">
+  <section class="auth">
+    <button class="close" id="reqClose" aria-label="Close">×</button>
+    <h2>Request a project</h2>
+    <p>Tell us which project to add. We'll pull its land owners from RERA.</p>
+    <form id="reqForm">
+      <input id="reqProject" type="text" placeholder="Project name (e.g. My Home Vyoma)" maxlength="120" required>
+      <input id="reqDetails" type="text" placeholder="Builder or location (optional)" maxlength="500">
+      <button type="submit" class="primary" style="width:100%">Send request</button>
+    </form>
+    <div class="msg" id="reqMsg"></div>
+  </section>
+</div>
 
 <div class="modal hidden" id="authModal">
   <section class="auth">
@@ -413,7 +436,12 @@ function render() {
   document.querySelectorAll('.after-search').forEach(el => el.classList.remove('hidden'));
   if (YT) $('#ytAfter').classList.remove('hidden');
   const total = rows.reduce((n, p) => n + (p.owners || []).length, 0);
-  if (!rows.length) { $('#list').innerHTML = '<div class="empty">No matches.</div>'; return; }
+  if (!rows.length) {
+    $('#list').innerHTML = `<div class="empty">No matches for "${esc(q)}".<br><br>
+      Not added yet? <button class="primary reqbtn" style="margin-top:8px">Request this project</button></div>`;
+    $('#list .reqbtn').addEventListener('click', () => openRequest(q));
+    return;
+  }
   const multi = rows.length > 1;
   const summary = multi
     ? `${rows.length} projects found. Click a project to see its land owners.`
@@ -499,6 +527,32 @@ $('#authForm').addEventListener('submit', async e => {
 });
 $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); goHome(); $('#freebar').textContent = ''; });
 
+// ---------- project requests ----------
+function openRequest(prefill) {
+  $('#reqProject').value = prefill || '';
+  $('#reqDetails').value = '';
+  $('#reqMsg').className = 'msg'; $('#reqMsg').textContent = '';
+  $('#reqForm').classList.remove('hidden');
+  $('#reqModal').classList.remove('hidden');
+  setTimeout(() => $('#reqProject').focus(), 50);
+}
+document.querySelectorAll('#reqHome .reqbtn').forEach(b => b.addEventListener('click', () => openRequest('')));
+$('#reqClose').addEventListener('click', () => $('#reqModal').classList.add('hidden'));
+$('#reqForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('#reqMsg'); m.className = 'msg'; m.textContent = 'Sending…';
+  if (!(await ensureSession())) { m.className = 'msg err'; m.textContent = 'Please log in to send a request.'; return; }
+  const { error } = await sb.rpc('request_project', { p_project: $('#reqProject').value, p_details: $('#reqDetails').value });
+  if (error) {
+    m.className = 'msg err';
+    m.textContent = /too_many/.test(error.message) ? "You've sent 5 requests today. Please try again tomorrow."
+      : /project_required/.test(error.message) ? 'Please enter the project name.' : 'Could not send: ' + error.message;
+    return;
+  }
+  $('#reqForm').classList.add('hidden');
+  m.textContent = "Thanks! We've noted your request and will add it soon.";
+});
+
 // ---------- admin analytics ----------
 let LOGS = [];
 $('#adminBtn').addEventListener('click', () => { document.body.classList.add('searching'); $('#app').classList.add('hidden'); $('#admin').classList.remove('hidden'); loadAnalytics(); });
@@ -531,6 +585,20 @@ async function loadAnalytics() {
     .map(t => `<tr><td>${esc(t.label)}</td><td>${t.n}</td><td>${t.users.size}</td><td>${t.results}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
   $('#aUsers').innerHTML = [...users.values()].sort((a, b) => b.n - a.n)
     .map(u => `<tr><td>${esc(u.label)}</td><td>${u.n}</td><td>${fmt(u.last)}</td></tr>`).join('') || '<tr><td colspan="3">No users yet.</td></tr>';
+  const { data: reqs } = await sb.from('project_requests')
+    .select('created_at, user_id, email, is_guest, project, details')
+    .gte('created_at', since).order('created_at', { ascending: false }).limit(2000);
+  const R = reqs || [], rtop = new Map();
+  for (const r of R) {
+    const k = r.project.trim().toLowerCase();
+    const x = rtop.get(k) || { label: r.project.trim(), n: 0, last: r.created_at }; x.n++; rtop.set(k, x);
+  }
+  const rwho = r => r.email || (r.is_guest ? 'Guest ' + r.user_id.slice(0, 6) : 'Unknown');
+  $('#aReqTop').innerHTML = [...rtop.values()].sort((a, b) => b.n - a.n).slice(0, 25)
+    .map(x => `<tr><td>${esc(x.label)}</td><td>${x.n}</td><td>${fmt(x.last)}</td></tr>`).join('') || '<tr><td colspan="3">No requests yet.</td></tr>';
+  $('#aReq').innerHTML = R.slice(0, 300)
+    .map(r => `<tr><td>${fmt(r.created_at)}</td><td>${esc(rwho(r))}</td><td>${esc(r.project)}</td><td>${esc(r.details)}</td></tr>`).join('') || '<tr><td colspan="4">No requests yet.</td></tr>';
+  $('#aStats').insertAdjacentHTML('beforeend', `<div class="stat"><b>${R.length}</b><small>Project requests</small></div>`);
   $('#aLog').innerHTML = LOGS.slice(0, 500)
     .map(l => `<tr><td>${fmt(l.created_at)}</td><td>${esc(who(l))}</td><td>${esc(l.query)}</td><td>${l.results_count}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
 }
