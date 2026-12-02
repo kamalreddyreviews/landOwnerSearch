@@ -6,5 +6,5 @@ window.LO_CONFIG = {
   PHONE_LOGIN: false, // set to true once an SMS provider is configured in Supabase Auth
   DATA_AS_OF: "2 December 2026", // date the RERA data was last collected
   CONTACT_EMAIL: "",             // public email for corrections and privacy requests
-  YOUTUBE_URL: "",               // channel link; the subscribe banner shows once this is set
+  YOUTUBE_URL: "https://www.youtube.com/@kamal.reddy.reviews", // channel link; the subscribe banner shows once this is set
 };
