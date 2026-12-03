@@ -52,7 +52,7 @@ Field rules:
 - **`popular_name`:** the name buyers and listing sites actually use, when it differs from the RERA name (for example RERA "WEST BROOK" is **Cybercity Westbrook**). The site shows it as the title. Write `""` if people use the RERA name.
 - **`also_known_as`:** a couple of other names people search by (builder + project, a short form, a common misspelling). Use `[]` if there are none.
 - To find these, search the web for the RERA number, or for the project name plus builder and locality. Use a RERA number only if several listing sites agree on it.
-- **No phone numbers:** never store them, even when the filing lists one.
+- **No phone numbers:** never store phone numbers from a filing, even when it lists one.
 - **Valid JSON:** write the file with Python's `json` module (`indent=2`, `ensure_ascii=False`), adding to the array after every project. Re-read the file before each write so nothing is lost.
 
 ## Workflow per project

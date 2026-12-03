@@ -6,12 +6,12 @@
 <meta name="google-site-verification" content="zpwtiLgA2ntIhtdnujJqLJ8CkMKx32TNIk9v_P3QHJQ">
 <link rel="canonical" href="https://kamalreddyreviews.github.io/landOwnerSearch/">
 <title>Land Owner Search · Hyderabad Under-Construction Projects</title>
-<meta name="description" content="Verify the land owners before you buy. Land owner details of Hyderabad under-construction projects, from Telangana RERA filings.">
+<meta name="description" content="Verify the land owners before you buy. See who actually owns the land of any upcoming project, straight from its Telangana RERA filing.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Land Owner Search","url":"https://kamalreddyreviews.github.io/landOwnerSearch/","description":"Land owner details of Hyderabad under-construction projects, from Telangana RERA filings.","potentialAction":{"@type":"SearchAction","target":"https://kamalreddyreviews.github.io/landOwnerSearch/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Land Owner Search">
 <meta property="og:title" content="Land Owner Search">
-<meta property="og:description" content="Verify the land owners before you buy. Land owner details of Hyderabad under-construction projects, from Telangana RERA filings.">
+<meta property="og:description" content="Verify the land owners before you buy. See who actually owns the land of any upcoming project, straight from its Telangana RERA filing.">
 <meta property="og:url" content="https://kamalreddyreviews.github.io/landOwnerSearch/">
 <meta property="og:image" content="https://kamalreddyreviews.github.io/landOwnerSearch/og-image.png">
 <meta property="og:image:secure_url" content="https://kamalreddyreviews.github.io/landOwnerSearch/og-image.png">
@@ -247,7 +247,7 @@
     <div class="hero">
       <div class="eyebrow">Buying a flat in Hyderabad?</div>
       <h2 class="headline">Verify the land owners <em>before you buy.</em></h2>
-      <p class="lede">See who actually owns the land under an under-construction project, straight from its Telangana RERA filing.</p>
+      <p class="lede">See who actually owns the land of any upcoming project, straight from its Telangana RERA filing.</p>
     </div>
     <div class="controls" id="controls">
       <form class="searchbar" id="searchForm">
@@ -551,12 +551,27 @@ async function runSearch(raw, fromUrl) {
     if (/login_required/.test(error.message)) { openAuth(true); return; }
     $('#freebar').textContent = 'Search failed: ' + error.message; return;
   }
-  lastQuery = q; lastRows = data.projects || [];
+  lastQuery = q; lastRows = sortProjects(data.projects || []);
   if (!fromUrl) setUrlQuery(q);
   $('#freebar').textContent = data.free_left === null || data.free_left === undefined ? ''
     : data.free_left > 0 ? `${data.free_left} free search${data.free_left === 1 ? '' : 'es'} left. Log in for unlimited searches.`
     : 'That was your last free search. Log in for unlimited searches.';
   render();
+}
+
+// Result order: under construction first, then finished projects (most recently finished first);
+// within the same group, more land owners first, then more units.
+function sortProjects(rows) {
+  const day = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) : 0; };
+  const today = Date.now();
+  const units = p => parseInt(String(p.towers || '').replace(/[^0-9]/g, ''), 10) || 0;
+  return rows.slice().sort((a, b) => {
+    const da = day(a.completion), db = day(b.completion);
+    const ua = da >= today, ub = db >= today;
+    if (ua !== ub) return ua ? -1 : 1;
+    if (!ua && da !== db) return db - da;
+    return ((b.owners || []).length - (a.owners || []).length) || (units(b) - units(a));
+  });
 }
 
 // Other popular names, minus the one already shown as the title.
