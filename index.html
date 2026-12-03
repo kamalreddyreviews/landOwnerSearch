@@ -559,8 +559,8 @@ async function runSearch(raw, fromUrl) {
   render();
 }
 
-// Result order: under construction first, then finished projects (most recently finished first);
-// within the same group, more land owners first, then more units.
+// Result order: under construction first, then finished projects; within each group the latest completion
+// date first, then more land owners, then more units.
 function sortProjects(rows) {
   const day = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? Date.UTC(+m[3], m[2] - 1, +m[1]) : 0; };
   const today = Date.now();
@@ -569,7 +569,7 @@ function sortProjects(rows) {
     const da = day(a.completion), db = day(b.completion);
     const ua = da >= today, ub = db >= today;
     if (ua !== ub) return ua ? -1 : 1;
-    if (!ua && da !== db) return db - da;
+    if (da !== db) return db - da;
     return ((b.owners || []).length - (a.owners || []).length) || (units(b) - units(a));
   });
 }
