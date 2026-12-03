@@ -339,7 +339,7 @@
   <section class="auth">
     <button class="close" id="authClose" aria-label="Close">×</button>
     <h2 id="authTitle">Log in to keep searching</h2>
-    <p id="authLede">You've used your 15 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers.</p>
+    <p id="authLede">You've used your 15 anonymous searches. Enter your email to log in or sign up free. This is to safeguard from bots and spammers.</p>
 
     <div id="phoneBox" class="hidden">
       <form id="phoneForm">
@@ -354,12 +354,9 @@
 
     <div id="emailBox">
       <form id="authForm">
-        <input id="email" type="email" placeholder="Email" autocomplete="email" required>
-        <input id="password" type="password" placeholder="Password (min 6 characters)" autocomplete="current-password" minlength="6" required>
-        <div class="row">
-          <button type="submit" class="primary" data-mode="login">Log in</button>
-          <button type="submit" data-mode="signup">Sign up</button>
-        </div>
+        <input id="email" type="email" placeholder="Your email" autocomplete="email" required>
+        <button type="submit" class="primary" style="width:100%">Email me a login link</button>
+        <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px">No password needed. We email you a link; click it to log in. New here? The same link creates your free account.</p>
       </form>
     </div>
     <div class="msg" id="authMsg"></div>
@@ -614,8 +611,8 @@ const PHONE = !!CFG.PHONE_LOGIN;
 function openAuth(limitHit) {
   $('#authTitle').textContent = limitHit ? 'Log in to keep searching' : 'Log in';
   $('#authLede').textContent = limitHit
-    ? "You've used your 15 anonymous searches. Log in or create a free account to continue. This is to safeguard from bots and spammers."
-    : 'Log in or create a free account to search land owners.';
+    ? "You've used your 15 anonymous searches. Enter your email to log in or sign up free. This is to safeguard from bots and spammers."
+    : 'Enter your email to log in or sign up.';
   $('#phoneBox').classList.toggle('hidden', !PHONE);
   $('#emailBox').classList.toggle('hidden', PHONE);
   $('#authMsg').textContent = '';
@@ -644,19 +641,27 @@ $('#otpForm').addEventListener('submit', async e => {
   $('#otpForm').classList.add('hidden'); $('#phoneForm').classList.remove('hidden');
 });
 
-// email + password
-let mode = 'login';
-document.querySelectorAll('#authForm button').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; }));
+// email login link (no password): one link logs in, or creates the account the first time
 $('#authForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const email = $('#email').value.trim(), password = $('#password').value;
-  say(mode === 'signup' ? 'Creating account…' : 'Logging in…');
-  const redirect = location.origin + location.pathname;
-  const { data, error } = mode === 'signup'
-    ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: redirect } })
-    : await sb.auth.signInWithPassword({ email, password });
-  if (error) return say(error.message, true);
-  if (mode === 'signup' && !data.session) say('Check your email for a confirmation link, then come back and log in.');
+  const email = $('#email').value.trim();
+  const btn = $('#authForm button');
+  btn.disabled = true;
+  say('Sending your login link…');
+  if (lastQuery) localStorage.setItem('lo_after_login', lastQuery);   // reopen this search after the link
+  const { error } = await sb.auth.signInWithOtp({
+    email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } });
+  btn.disabled = false;
+  if (error) return say(/rate|seconds/i.test(error.message)
+    ? 'Too many requests. Please wait a minute and try again.' : error.message, true);
+  say('Check your email (' + email + ') and click the link to log in. You can close this window. The link works once and expires in an hour.');
+});
+// back from the login link: restore the search the person was on
+sb.auth.onAuthStateChange((ev, s) => {
+  if (ev !== 'SIGNED_IN' || !s || s.user.is_anonymous) return;
+  $('#authModal').classList.add('hidden');
+  const q = localStorage.getItem('lo_after_login');
+  if (q) { localStorage.removeItem('lo_after_login'); if (!urlQuery()) { $('#q').value = q; runSearch(q); } }
 });
 $('#logout').addEventListener('click', async () => { await sb.auth.signOut(); goHome(); $('#freebar').textContent = ''; });
 
