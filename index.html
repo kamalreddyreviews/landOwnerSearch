@@ -309,6 +309,8 @@
     <div class="grid2">
       <div class="project"><div class="phead static"><h2>Top searches</h2></div>
         <table><thead><tr><th>Search</th><th>Times</th><th>Users</th><th>Last results</th></tr></thead><tbody id="aTop"></tbody></table></div>
+      <div class="project"><div class="phead static"><h2>Where searches came from</h2></div>
+        <table><thead><tr><th>Source</th><th>Searches</th><th>Visitors</th></tr></thead><tbody id="aSrc"></tbody></table></div>
       <div class="project"><div class="phead static"><h2>Users</h2></div>
         <table><thead><tr><th>User</th><th>Searches</th><th>Last search</th></tr></thead><tbody id="aUsers"></tbody></table></div>
     </div>
@@ -405,6 +407,27 @@ let session = null, isAdmin = false, lastQuery = '', lastRows = [];
 const isGuest = () => !session || session.user.is_anonymous;
 const userLabel = u => u?.email || (u?.phone ? '+' + u.phone : '');
 
+// ---------- where the visitor came from (for analytics; a short label only) ----------
+const SOURCE = (() => {
+  const known = sessionStorage.getItem('lo_src');
+  const params = new URLSearchParams(location.search);
+  const tag = (params.get('s') || params.get('utm_source') || '').toLowerCase();
+  const alias = { wa: 'whatsapp', yt: 'youtube', ig: 'instagram', fb: 'facebook' };
+  if (tag) { const t = alias[tag] || tag; sessionStorage.setItem('lo_src', t); return t; }
+  if (known) return known;
+  let src = 'direct';
+  try {
+    const h = document.referrer ? new URL(document.referrer).hostname : '';
+    const rules = [[/(^|\.)google\./, 'google'], [/bing\.com$/, 'bing'], [/duckduckgo\.com$/, 'duckduckgo'],
+      [/(youtube\.com|youtu\.be)$/, 'youtube'], [/whatsapp\.(com|net)$|wa\.me$/, 'whatsapp'],
+      [/facebook\.com$|fb\.com$/, 'facebook'], [/instagram\.com$/, 'instagram'], [/(^|\.)t\.co$|x\.com$|twitter\.com$/, 'x'],
+      [/reddit\.com$/, 'reddit'], [/linkedin\.com$/, 'linkedin'], [/telegram\.org$|t\.me$/, 'telegram']];
+    if (h && h !== location.hostname) src = (rules.find(([re]) => re.test(h)) || [null, 'other:' + h.replace(/^www\./, '')])[1];
+  } catch (_) {}
+  sessionStorage.setItem('lo_src', src);
+  return src;
+})();
+
 // ---------- homepage totals (public) ----------
 sb.rpc('site_stats').then(({ data }) => {
   if (!data) return;
@@ -493,10 +516,12 @@ window.addEventListener('popstate', () => {
 })();
 
 const WA_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm4.5 12.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg>';
+function withTag(url, t) { const u = new URL(url); u.searchParams.set('s', t); return u.toString(); }
 function waLink(text, url) { return 'https://wa.me/?text=' + encodeURIComponent(text + '\n' + url); }
 function projectLink(p) {
   const u = new URL(location.origin + location.pathname);
   u.searchParams.set('q', (p.name || '').replace(/\s*\(APPROVED [^)]*\)\s*$/, ''));
+  u.searchParams.set('s', 'wa');
   return u.toString();
 }
 async function shareSearch(btn) {
@@ -520,7 +545,7 @@ async function runSearch(raw, fromUrl) {
   if (q.length < 2) { $('#freebar').textContent = 'Type at least 2 characters.'; return; }
   $('#freebar').textContent = 'Searching…';
   if (!(await ensureSession())) { $('#freebar').textContent = ''; openAuth(false); return; }
-  const { data, error } = await sb.rpc('search_land_owners', { q });
+  const { data, error } = await sb.rpc('search_land_owners', { q, src: SOURCE });
   if (error) {
     $('#freebar').textContent = '';
     if (/login_required/.test(error.message)) { openAuth(true); return; }
@@ -569,7 +594,7 @@ function render() {
   const summary = multi
     ? `${rows.length} projects found. Click a project to see its land owners.`
     : `${total} land owner${total === 1 ? '' : 's'} found.`;
-  $('#list').innerHTML = `<div class="resultcount"><span>${summary}</span><button class="sharebtn" type="button">Share</button><a class="wabtn" target="_blank" rel="noopener" href="${waLink('Land owners from Telangana RERA for "' + q + '" on Land Owner Search:', location.href)}">${WA_ICON}WhatsApp</a></div>` + rows.map(p => `
+  $('#list').innerHTML = `<div class="resultcount"><span>${summary}</span><button class="sharebtn" type="button">Share</button><a class="wabtn" target="_blank" rel="noopener" href="${waLink('Land owners from Telangana RERA for "' + q + '" on Land Owner Search:', withTag(location.href, 'wa'))}">${WA_ICON}WhatsApp</a></div>` + rows.map(p => `
     <section class="project${multi ? ' collapsed' : ''}">
       <div class="phead">
         <div class="pmain">
@@ -705,7 +730,7 @@ async function loadAnalytics() {
   const since = new Date(Date.now() - (+$('#range').value) * 864e5).toISOString();
   $('#aLog').innerHTML = '<tr><td colspan="4">Loading…</td></tr>';
   const { data, error } = await sb.from('search_logs')
-    .select('created_at, user_id, email, query, project_filter, results_count')
+    .select('created_at, user_id, email, query, project_filter, results_count, source')
     .gte('created_at', since).order('created_at', { ascending: false }).limit(5000);
   if (error) { $('#aLog').innerHTML = `<tr><td colspan="4">Could not load: ${esc(error.message)}</td></tr>`; return; }
   LOGS = data;
@@ -723,6 +748,10 @@ async function loadAnalytics() {
     .map(([n, l]) => `<div class="stat"><b>${n}</b><small>${l}</small></div>`).join('');
   $('#aTop').innerHTML = [...top.values()].sort((a, b) => b.n - a.n).slice(0, 25)
     .map(t => `<tr><td>${esc(t.label)}</td><td>${t.n}</td><td>${t.users.size}</td><td>${t.results}</td></tr>`).join('') || '<tr><td colspan="4">No searches yet.</td></tr>';
+  const srcs = new Map();
+  for (const l of LOGS) { const k = l.source || 'not recorded'; const x = srcs.get(k) || { n: 0, users: new Set() }; x.n++; x.users.add(l.user_id); srcs.set(k, x); }
+  $('#aSrc').innerHTML = [...srcs.entries()].sort((a, b) => b[1].n - a[1].n)
+    .map(([k, x]) => `<tr><td>${esc(k)}</td><td>${x.n}</td><td>${x.users.size}</td></tr>`).join('') || '<tr><td colspan="3">No searches yet.</td></tr>';
   $('#aUsers').innerHTML = [...users.values()].sort((a, b) => b.n - a.n)
     .map(u => `<tr><td>${esc(u.label)}</td><td>${u.n}</td><td>${fmt(u.last)}</td></tr>`).join('') || '<tr><td colspan="3">No users yet.</td></tr>';
   const { data: reqs } = await sb.from('project_requests')
