@@ -53,6 +53,8 @@
   .ytwrap { display:inline-flex; align-items:center; gap:8px; }
   .ytlabel { color:var(--ink); font-weight:600; font-size:13px; white-space:nowrap; }
   @media (max-width: 720px) { .ytlabel { display:none; } }
+  #loginBtn { white-space:nowrap; }
+  @media (max-width: 640px) { .lg-only { display:none; } }
   .who a.phone { display:inline-flex; align-items:center; gap:6px; color:var(--ink); text-decoration:none; font-weight:600;
         padding:6px 12px; border:1px solid var(--line); border-radius:999px; }
   .who a.phone:hover { border-color:var(--accent); color:var(--accent); }
@@ -236,7 +238,7 @@
     <a class="phone" href="https://wa.me/917674006900?text=Hi%2C%20I%20found%20you%20on%20Land%20Owner%20Search" target="_blank" rel="noopener" title="Chat on WhatsApp"><svg width="15" height="15" viewBox="0 0 24 24" fill="#25D366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2.1.7 2.8.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3z"/></svg><span class="pnum">+91 76740 06900</span></a>
     <span id="whoName"></span>
     <button id="adminBtn" class="hidden">Analytics</button>
-    <button id="loginBtn" class="hidden">Log in</button>
+    <button id="loginBtn" class="hidden"><span class="lg-only">Log in / </span>Sign up</button>
   </div>
 </header>
 
@@ -338,7 +340,7 @@
 <div class="modal hidden" id="authModal">
   <section class="auth">
     <button class="close" id="authClose" aria-label="Close">×</button>
-    <h2 id="authTitle">Log in to keep searching</h2>
+    <h2 id="authTitle">Sign up or log in to keep searching</h2>
     <p id="authLede">You've used your 15 anonymous searches. Enter your email to log in or sign up free. This is to safeguard from bots and spammers.</p>
 
     <div id="phoneBox" class="hidden">
@@ -356,7 +358,7 @@
       <form id="authForm">
         <input id="email" type="email" placeholder="Your email" autocomplete="email" required>
         <button type="submit" class="primary" style="width:100%">Email me a login link</button>
-        <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px">No password needed. We email you a link; click it to log in. New here? The same link creates your free account.</p>
+        <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px"><b>New here?</b> Enter your email to sign up free. <b>Already signed up?</b> Use the same email to log in. Either way we email you a link: no password needed.</p>
       </form>
     </div>
     <div class="msg" id="authMsg"></div>
@@ -609,7 +611,7 @@ function render() {
 // ---------- auth ----------
 const PHONE = !!CFG.PHONE_LOGIN;
 function openAuth(limitHit) {
-  $('#authTitle').textContent = limitHit ? 'Log in to keep searching' : 'Log in';
+  $('#authTitle').textContent = limitHit ? 'Sign up or log in to keep searching' : 'Sign up or log in';
   $('#authLede').textContent = limitHit
     ? "You've used your 15 anonymous searches. Enter your email to log in or sign up free. This is to safeguard from bots and spammers."
     : 'Enter your email to log in or sign up.';
