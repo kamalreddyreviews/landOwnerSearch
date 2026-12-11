@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://kamalreddyreviews.github.io/landOwnerSearch/sitemap.xml
+Sitemap: https://kamalreddyreviews.com/landOwnerSearch/sitemap.xml

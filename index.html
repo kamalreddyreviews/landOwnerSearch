@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="google-site-verification" content="zpwtiLgA2ntIhtdnujJqLJ8CkMKx32TNIk9v_P3QHJQ">
-<link rel="canonical" href="https://kamalreddyreviews.github.io/landOwnerSearch/">
+<link rel="canonical" href="https://kamalreddyreviews.com/landOwnerSearch/">
 <title>Land Owner Search · Hyderabad Under-Construction Projects</title>
 <meta name="description" content="Verify the land owners before you buy. See who actually owns the land of any upcoming project, straight from its Telangana RERA filing.">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Land Owner Search","url":"https://kamalreddyreviews.github.io/landOwnerSearch/","description":"Land owner details of Hyderabad under-construction projects, from Telangana RERA filings.","potentialAction":{"@type":"SearchAction","target":"https://kamalreddyreviews.github.io/landOwnerSearch/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Land Owner Search","url":"https://kamalreddyreviews.com/landOwnerSearch/","description":"Land owner details of Hyderabad under-construction projects, from Telangana RERA filings.","potentialAction":{"@type":"SearchAction","target":"https://kamalreddyreviews.com/landOwnerSearch/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Land Owner Search">
 <meta property="og:title" content="Land Owner Search">
 <meta property="og:description" content="Verify the land owners before you buy. See who actually owns the land of any upcoming project, straight from its Telangana RERA filing.">
-<meta property="og:url" content="https://kamalreddyreviews.github.io/landOwnerSearch/">
-<meta property="og:image" content="https://kamalreddyreviews.github.io/landOwnerSearch/og-image.png">
-<meta property="og:image:secure_url" content="https://kamalreddyreviews.github.io/landOwnerSearch/og-image.png">
+<meta property="og:url" content="https://kamalreddyreviews.com/landOwnerSearch/">
+<meta property="og:image" content="https://kamalreddyreviews.com/landOwnerSearch/og-image.png">
+<meta property="og:image:secure_url" content="https://kamalreddyreviews.com/landOwnerSearch/og-image.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Land Owner Search">
 <meta name="twitter:description" content="Verify the land owners before you buy.">
-<meta name="twitter:image" content="https://kamalreddyreviews.github.io/landOwnerSearch/og-image.png">
+<meta name="twitter:image" content="https://kamalreddyreviews.com/landOwnerSearch/og-image.png">
 <style>
   :root {
     --bg: #f6f5f1; --card: #fff; --ink: #1d2330; --muted: #6b7280;
@@ -347,13 +347,19 @@
 
     <div id="phoneBox" class="hidden">
       <form id="phoneForm">
-        <input id="phone" type="tel" placeholder="Mobile number (10 digits)" inputmode="numeric" autocomplete="tel-national" pattern="[0-9]{10}" required>
-        <button type="submit" class="primary" style="width:100%">Send OTP</button>
+        <input id="phone" type="tel" placeholder="WhatsApp mobile number (10 digits)" inputmode="numeric" autocomplete="tel-national" maxlength="14" required>
+        <button type="submit" class="primary" style="width:100%">Send code on WhatsApp</button>
+        <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px"><b>New here?</b> Enter your number to sign up free. <b>Already signed up?</b> Use the same number. We send a 6-digit code to your WhatsApp: no password needed.</p>
       </form>
       <form id="otpForm" class="hidden">
-        <input id="otp" type="text" placeholder="6-digit OTP" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+        <input id="otp" type="text" placeholder="6-digit code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required>
         <button type="submit" class="primary" style="width:100%">Verify &amp; log in</button>
+        <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px">
+          <button type="button" class="linkbtn" id="otpResend">Resend code</button> ·
+          <button type="button" class="linkbtn" id="otpChange">Change number</button>
+        </p>
       </form>
+      <p class="hint" style="margin:10px 0 0;font-size:13px"><button type="button" class="linkbtn" id="useEmail">No WhatsApp? Log in with email instead</button></p>
     </div>
 
     <div id="emailBox">
@@ -362,6 +368,7 @@
         <button type="submit" class="primary" style="width:100%">Email me a login link</button>
         <p class="hint" style="margin:8px 0 0;color:var(--muted);font-size:13px"><b>New here?</b> Enter your email to sign up free. <b>Already signed up?</b> Use the same email to log in. Either way we email you a link: no password needed.</p>
       </form>
+      <p class="hint hidden" id="usePhoneWrap" style="margin:10px 0 0;font-size:13px"><button type="button" class="linkbtn" id="usePhone">Log in with WhatsApp instead</button></p>
     </div>
     <div class="msg" id="authMsg"></div>
   </section>
@@ -649,39 +656,109 @@ function render() {
 }
 
 // ---------- auth ----------
-const PHONE = !!CFG.PHONE_LOGIN;
-function openAuth(limitHit) {
-  $('#authTitle').textContent = limitHit ? 'Sign up or log in to keep searching' : 'Sign up or log in';
-  $('#authLede').textContent = limitHit
-    ? "You've used your 15 anonymous searches. Enter your email to log in or sign up free. This is to safeguard from bots and spammers."
-    : 'Enter your email to log in or sign up.';
-  $('#phoneBox').classList.toggle('hidden', !PHONE);
-  $('#emailBox').classList.toggle('hidden', PHONE);
+// WhatsApp login is on when config.js says so. For testing before launch, ?login=phone turns it on in this
+// browser (remembered) and ?login=email turns it off again.
+const PHONE = (() => {
+  const p = new URLSearchParams(location.search).get('login');
+  if (p === 'phone') localStorage.setItem('lo_login', 'phone');
+  if (p === 'email') localStorage.removeItem('lo_login');
+  return !!CFG.PHONE_LOGIN || localStorage.getItem('lo_login') === 'phone';
+})();
+let authMode = PHONE ? 'phone' : 'email', authLimitHit = false;
+function showAuthMode() {
+  const phone = authMode === 'phone', how = phone ? 'your WhatsApp number' : 'your email';
+  $('#authLede').textContent = authLimitHit
+    ? `You've used your 15 anonymous searches. Enter ${how} to log in or sign up free. This is to safeguard from bots and spammers.`
+    : `Enter ${how} to log in or sign up.`;
+  $('#phoneBox').classList.toggle('hidden', !phone);
+  $('#emailBox').classList.toggle('hidden', phone);
+  $('#usePhoneWrap').classList.toggle('hidden', phone || !PHONE);
   $('#authMsg').textContent = '';
-  $('#authModal').classList.remove('hidden');
 }
+function openAuth(limitHit) {
+  authLimitHit = limitHit;
+  $('#authTitle').textContent = limitHit ? 'Sign up or log in to keep searching' : 'Sign up or log in';
+  showAuthMode();
+  $('#authModal').classList.remove('hidden');
+  setTimeout(() => { const f = $(authMode === 'phone' ? (phoneE164 ? '#otp' : '#phone') : '#email'); if (f && f.offsetParent) f.focus(); }, 50);
+}
+$('#useEmail').addEventListener('click', () => { authMode = 'email'; showAuthMode(); $('#email').focus(); });
+$('#usePhone').addEventListener('click', () => { authMode = 'phone'; showAuthMode(); $('#phone').focus(); });
 $('#loginBtn').addEventListener('click', () => openAuth(false));
 $('#authClose').addEventListener('click', () => $('#authModal').classList.add('hidden'));
 const say = (text, err) => { const m = $('#authMsg'); m.className = 'msg' + (err ? ' err' : ''); m.textContent = text; };
 
-// mobile OTP
-let phoneE164 = '';
+// WhatsApp login code (Supabase phone OTP; the send-whatsapp-otp hook delivers it on WhatsApp)
+let phoneE164 = '', resendAt = 0, resendTimer = null;
+const RESEND_WAIT = 60;   // seconds; Supabase also limits how often a code can be sent
+const prettyPhone = p => p.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
+function indianMobile(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  if (d.length === 12 && d.startsWith('91')) d = d.slice(2);
+  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  return /^[6-9]\d{9}$/.test(d) ? '+91' + d : '';
+}
+function otpError(error) {
+  const m = String(error?.message || '');
+  if (/rate|seconds|too many/i.test(m)) return 'Too many tries. Please wait a minute and try again.';
+  if (/expired|invalid|token/i.test(m)) return 'That code is wrong or has expired. Check WhatsApp, or tap Resend code.';
+  if (/WhatsApp|hook|sms/i.test(m)) return 'We could not send the code on WhatsApp just now. Please try again, or log in with email.';
+  return m || 'Something went wrong. Please try again.';
+}
+function tickResend() {
+  const btn = $('#otpResend'), left = Math.ceil((resendAt - Date.now()) / 1000);
+  btn.disabled = left > 0;
+  btn.textContent = left > 0 ? `Resend code in ${left}s` : 'Resend code';
+  if (left <= 0) { clearInterval(resendTimer); resendTimer = null; }
+}
+async function sendCode() {
+  say('Sending the code to your WhatsApp…');
+  if (lastQuery) localStorage.setItem('lo_after_login', lastQuery);
+  const { error } = await sb.auth.signInWithOtp({ phone: phoneE164, options: { channel: 'sms', shouldCreateUser: true } });
+  if (error) { say(otpError(error), true); return false; }
+  resendAt = Date.now() + RESEND_WAIT * 1000;
+  clearInterval(resendTimer); resendTimer = setInterval(tickResend, 1000); tickResend();
+  say(`We sent a 6-digit code on WhatsApp to ${prettyPhone(phoneE164)}. It may take a few seconds to arrive.`);
+  return true;
+}
+function resetPhone() {
+  phoneE164 = ''; $('#otp').value = '';
+  $('#otpForm').classList.add('hidden'); $('#phoneForm').classList.remove('hidden');
+}
 $('#phoneForm').addEventListener('submit', async e => {
   e.preventDefault();
-  phoneE164 = '+91' + $('#phone').value.replace(/\D/g, '').slice(-10);
-  say('Sending OTP…');
-  const { error } = await sb.auth.signInWithOtp({ phone: phoneE164 });
-  if (error) return say(error.message, true);
+  const num = indianMobile($('#phone').value);
+  if (!num) return say('Enter a 10-digit Indian mobile number that has WhatsApp.', true);
+  const btn = $('#phoneForm button[type=submit]');
+  btn.disabled = true;
+  phoneE164 = num;
+  const ok = await sendCode();
+  btn.disabled = false;
+  if (!ok) { phoneE164 = ''; return; }
   $('#phoneForm').classList.add('hidden'); $('#otpForm').classList.remove('hidden');
-  say('OTP sent to ' + phoneE164 + '.');
+  $('#otp').value = ''; $('#otp').focus();
 });
 $('#otpForm').addEventListener('submit', async e => {
   e.preventDefault();
-  say('Verifying…');
-  const { error } = await sb.auth.verifyOtp({ phone: phoneE164, token: $('#otp').value.trim(), type: 'sms' });
-  if (error) return say(error.message, true);
-  $('#otpForm').classList.add('hidden'); $('#phoneForm').classList.remove('hidden');
+  const token = $('#otp').value.replace(/\D/g, '');
+  if (token.length !== 6) return say('Enter the 6-digit code from WhatsApp.', true);
+  const btn = $('#otpForm button[type=submit]');
+  btn.disabled = true;
+  say('Checking the code…');
+  const { error } = await sb.auth.verifyOtp({ phone: phoneE164, token, type: 'sms' });
+  btn.disabled = false;
+  if (error) return say(otpError(error), true);
+  say('Logged in.');
+  resetPhone(); $('#phone').value = '';
 });
+// submit by itself once 6 digits are typed or pasted (WhatsApp's "Copy code" button)
+$('#otp').addEventListener('input', () => {
+  const v = $('#otp').value.replace(/\D/g, '').slice(0, 6);
+  $('#otp').value = v;
+  if (v.length === 6) $('#otpForm').requestSubmit();
+});
+$('#otpResend').addEventListener('click', async () => { if (Date.now() >= resendAt) await sendCode(); });
+$('#otpChange').addEventListener('click', () => { resetPhone(); $('#authMsg').textContent = ''; $('#phone').focus(); });
 
 // email login link (no password): one link logs in, or creates the account the first time
 $('#authForm').addEventListener('submit', async e => {
